@@ -1,0 +1,72 @@
+.fc-panel {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100dvh - 6rem);
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, canvas 92%, currentColor 8%);
+    font-size: 0.875rem;
+}
+
+@media (max-width: 1023px) {
+    .fc-panel {
+        position: static;
+        max-height: none;
+    }
+}
+
+.fc-toolbar,
+.fc-composer-actions,
+.fc-message-actions,
+.fc-activity-form,
+.fc-composer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.fc-toolbar button.is-active {
+    font-weight: 700;
+}
+
+.fc-thread {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.fc-thread li {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.fc-thread li.is-jump {
+    outline: 2px solid currentColor;
+}
+
+.fc-warning {
+    color: #b45309;
+}
+
+.fc-activity.is-overdue { color: #b91c1c; }
+.fc-activity.is-today { color: #a16207; }
+.fc-activity.is-planned { color: #15803d; }
+
+.fc-body blockquote {
+    margin: 0.25rem 0;
+    padding-left: 0.5rem;
+    border-left: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.fc-search mark {
+    background: #fde68a;
+}

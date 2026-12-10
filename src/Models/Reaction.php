@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FilamentChatter\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+
+class Reaction extends Model
+{
+    protected $table = 'chatter_reactions';
+
+    protected $guarded = [];
+
+    public function message(): BelongsTo
+    {
+        return $this->belongsTo(Message::class, 'message_id');
+    }
+
+    public function actor(): MorphTo
+    {
+        return $this->morphTo();
+    }
+}
