@@ -1,246 +1,350 @@
-<div
-    class="fc-panel"
-    wire:poll.15s.visible
-    @if ($broadcasting)
-        wire:key="chatter-live-{{ $channel }}"
-    @endif
->
+<div>
+    <div
+        class="fc-panel"
+        wire:poll.15s.visible
+        @if ($broadcasting)
+            wire:key="chatter-live-{{ $channel }}"
+        @endif
+    >
     <header class="fc-toolbar">
-        @unless ($portal)
-            <button type="button" wire:click="setMode('message')" class="{{ $mode === 'message' ? 'is-active' : '' }}">Send message</button>
-            @if ($canNote)
-                <button type="button" wire:click="setMode('note')" class="{{ $mode === 'note' ? 'is-active' : '' }}">Log note</button>
+        <div class="fc-modes" role="tablist">
+            @if ($canPost)
+                {{ $this->externalAction }}
             @endif
-            <button type="button" wire:click="$toggle('showActivity')">Activities</button>
-            <button type="button" wire:click="toggleFollow">{{ $following ? 'Following' : 'Follow' }}</button>
-        @endunless
-        <button type="button" wire:click="$toggle('search')">Search</button>
-        <button type="button" wire:click="toggleFiles">Files ({{ $files->count() }})</button>
+            @if ($canNote)
+                {{ $this->internalAction }}
+                {{ $this->noteAction }}
+            @endif
+            @unless ($portal)
+                {{ $this->activityAction }}
+            @endunless
+        </div>
+        <div class="fc-tools">
+            {{ $this->searchAction }}
+            @unless ($portal)
+                {{ $this->followersAction }}
+            @endunless
+            {{ $this->filesAction }}
+        </div>
     </header>
 
-    @if ($search !== '' || $search === '0')
-        <div class="fc-search">
-            <input type="search" wire:model.live.debounce.300ms="search" placeholder="Search this thread" />
-            @foreach ($searchHits as $hit)
-                <button type="button" wire:click="$set('jumpTo', {{ $hit->id }})">
-                    {!! $this->highlight($hit->body, $search) !!}
-                </button>
-            @endforeach
-        </div>
-    @else
-        <div class="fc-search">
-            <input type="search" wire:model.live.debounce.300ms="search" placeholder="Search this thread" />
-        </div>
-    @endif
-
-    @if ($assistantEnabled)
-        <div class="fc-assistant">
-            <input type="text" wire:model="assistantPrompt" placeholder="Describe the message" />
-            <button type="button" wire:click="draftWithAssistant">Draft</button>
-            <button type="button" wire:click="summarize">Summarize</button>
-            @if ($assistantResult)
-                <p>{{ $assistantResult }}</p>
-            @endif
-        </div>
-    @endif
-
-    @if ($canPost)
-        <form wire:submit="send" class="fc-composer" x-on:keydown.ctrl.enter.prevent="$wire.send()" x-on:keydown.meta.enter.prevent="$wire.send()">
-            @if ($mode === 'message')
-                <div class="fc-recipients">
-                    <span>To</span>
-                    @foreach ($to as $index => $recipient)
-                        <button type="button" wire:click="$set('to', {{ json_encode(array_values(array_filter($to, fn ($row, $i) => $i !== $index, ARRAY_FILTER_USE_BOTH))) }})">
-                            {{ $recipient['type'] }} #{{ $recipient['id'] }} ×
-                        </button>
-                    @endforeach
-                </div>
-            @endif
-            {{ $this->form }}
-            @if ($expanded)
-                <label>Subject <input type="text" wire:model="mailSubject" /></label>
-                <label>Cc
-                    <select wire:change="addCc($event.target.value)">
-                        <option value="">Add recipient</option>
-                        @foreach ($suggestions as $suggestion)
-                            <option value="{{ $suggestion->getMorphClass() }}|{{ $suggestion->getKey() }}">{{ \FilamentChatter\Support\ActorRef::name($suggestion) }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                <label>Send later <input type="datetime-local" wire:model="scheduledAt" /></label>
-                <label>Template
-                    <select wire:change="applyTemplate($event.target.value)">
-                        <option value="">Choose</option>
-                        @foreach ($templates as $template)
-                            <option value="{{ $template->id }}">{{ $template->name }}</option>
-                        @endforeach
-                    </select>
-                </label>
-            @endif
-            @if ($canned->isNotEmpty())
-                <label>Canned
-                    <select wire:change="insertCanned($event.target.value)">
-                        <option value="">Insert</option>
-                        @foreach ($canned as $response)
-                            <option value="{{ $response->id }}">/{{ $response->shortcut }}</option>
-                        @endforeach
-                    </select>
-                </label>
-            @endif
-            <div
-                class="fc-drop"
-                x-data
-                x-on:dragover.prevent
-                x-on:drop.prevent="
-                    const input = $refs.files;
-                    const transfer = new DataTransfer();
-                    for (const file of $event.dataTransfer.files) transfer.items.add(file);
-                    input.files = transfer.files;
-                    input.dispatchEvent(new Event('change', { bubbles: true }));
-                "
-            >
-                <input x-ref="files" type="file" wire:model="uploads" multiple />
-                <span>Drop files or browse</span>
-            </div>
-            @foreach ($blacklistWarnings as $email)
-                <p class="fc-warning">{{ $email }} is blacklisted and will not be emailed.</p>
-            @endforeach
-            <div class="fc-composer-actions">
-                <button type="submit">{{ $mode === 'note' ? 'Log' : 'Send' }}</button>
-                @unless ($portal)
-                    <button type="button" wire:click="$toggle('expanded')">Expand</button>
-                @endunless
-            </div>
-        </form>
-    @endif
-
-    @if ($showActivity && ! $portal)
-        <form wire:submit="scheduleActivity('schedule')" class="fc-activity-form">
-            <select wire:model="activityType">
-                @foreach ($activityTypes as $type)
-                    <option value="{{ $type->key }}">{{ $type->name }}</option>
+    <div
+        class="fc-scroll"
+        data-has-older="{{ $hasOlder ? '1' : '0' }}"
+        x-data="{
+            scroller() {
+                // Timeline body is the only scroller in the split column.
+                return this.$el;
+            },
+            toolbar() {
+                return this.$el.closest('.fc-panel')?.querySelector(':scope > .fc-toolbar') ?? null;
+            },
+            syncAffixed() {
+                const toolbar = this.toolbar();
+                if (! toolbar) {
+                    return;
+                }
+                toolbar.classList.toggle('is-affixed', this.$el.scrollTop > 0);
+            },
+            loadOlder() {
+                const thread = this.$el;
+                if (thread.dataset.loading === '1' || thread.dataset.hasOlder !== '1' || thread.dataset.suspendLoad === '1') {
+                    return;
+                }
+                const scroller = this.scroller();
+                const top = scroller.scrollTop;
+                const page = window.scrollY;
+                const inner = scroller.scrollHeight > scroller.clientHeight + 1;
+                thread.dataset.loading = '1';
+                $wire.loadOlder().then(() => {
+                    if (inner) {
+                        scroller.scrollTop = top;
+                    } else {
+                        window.scrollTo(0, page);
+                    }
+                    thread.dataset.loading = '0';
+                    this.syncAffixed();
+                });
+            },
+            nearOlder() {
+                const sentinel = this.$el.querySelector('.fc-older');
+                if (! sentinel) {
+                    return false;
+                }
+                const scroller = this.scroller();
+                const rect = sentinel.getBoundingClientRect();
+                const inner = scroller.scrollHeight > scroller.clientHeight + 1;
+                const top = inner ? scroller.getBoundingClientRect().top : 0;
+                const bottom = inner ? scroller.getBoundingClientRect().bottom : window.innerHeight;
+                return rect.top <= bottom + 140 && rect.bottom >= top;
+            }
+        }"
+        x-on:scroll.passive="syncAffixed(); if (nearOlder()) loadOlder()"
+        x-init="
+            syncAffixed();
+            const split = $el.closest('.fc-split-chatter');
+            const onWindowScroll = () => { if (nearOlder()) loadOlder() };
+            // Below lg / portal: page may scroll when .fc-scroll is not clipped.
+            if (! split) {
+                window.addEventListener('scroll', onWindowScroll, { passive: true });
+            }
+            $el.addEventListener('alpine:destroy', () => {
+                if (! split) {
+                    window.removeEventListener('scroll', onWindowScroll);
+                }
+            });
+        "
+    >
+        @if ($pinned->isNotEmpty())
+            <section class="fc-pinned">
+                @foreach ($pinned as $message)
+                    <button type="button" wire:click="focusMessage({{ $message->id }})">Starred: {{ \Illuminate\Support\Str::limit(trim(strip_tags($message->body)), 80) }}</button>
                 @endforeach
-            </select>
-            <input type="text" wire:model="activitySummary" placeholder="Summary" />
-            <input type="datetime-local" wire:model="activityDue" />
-            <textarea wire:model="activityNote" placeholder="Log a note"></textarea>
-            <button type="submit">Schedule</button>
-            <button type="button" wire:click="scheduleActivity('schedule_done')">Schedule & mark done</button>
-            <button type="button" wire:click="scheduleActivity('done_next')">Done & schedule next</button>
-            <button type="button" wire:click="$set('showActivity', false)">Cancel</button>
-        </form>
-    @endif
+            </section>
+        @endif
 
-    @unless ($portal)
-        <section class="fc-activities">
-            @foreach ($activities as $activity)
-                <article class="fc-activity is-{{ $activity->displayState() }}">
-                    <strong>{{ $activity->summary }}</strong>
-                    <span>{{ $activity->due_at?->toDayDateTimeString() }}</span>
-                    <button type="button" wire:click="complete({{ $activity->id }})">Mark done</button>
-                    <button type="button" wire:click="reschedule({{ $activity->id }}, 'today')">Today</button>
-                    <button type="button" wire:click="reschedule({{ $activity->id }}, 'tomorrow')">Tomorrow</button>
-                    <button type="button" wire:click="reschedule({{ $activity->id }}, 'next week')">Next week</button>
-                    <button type="button" wire:click="cancelActivity({{ $activity->id }})">Cancel</button>
-                </article>
-            @endforeach
-        </section>
-
-        <section class="fc-followers">
-            @foreach ($followerRows as $follower)
-                <div>
-                    <span>{{ $follower->actor ? \FilamentChatter\Support\ActorRef::name($follower->actor) : 'Unknown' }}</span>
-                    <button type="button" wire:click="removeFollowerById({{ $follower->id }})">Remove</button>
-                    @foreach ($subtypes as $subtype)
-                        <label>
-                            <input
-                                type="checkbox"
-                                @checked($follower->subtypes->contains('id', $subtype->id))
-                                wire:click="toggleSubtype({{ $follower->id }}, '{{ $subtype->key }}')"
-                            />
-                            {{ $subtype->name }}
-                        </label>
+        @unless ($portal)
+            @if ($activities->isNotEmpty())
+                <section class="fc-activities">
+                    @foreach ($activities as $activity)
+                        @php
+                            $state = $activity->displayState();
+                            $stateLabel = match ($state) {
+                                'done' => 'Done',
+                                'planned' => 'Planned',
+                                'overdue' => 'Overdue',
+                                'today' => 'Today',
+                                'cancelled' => 'Cancelled',
+                                default => ucfirst($state),
+                            };
+                            $typeName = $activity->type?->name ?: 'Activity';
+                            $summary = trim((string) $activity->summary);
+                        @endphp
+                        <article class="fc-activity is-{{ $state }}">
+                            <strong>{{ $typeName }}</strong>
+                            @if ($summary !== '' && strcasecmp($summary, $typeName) !== 0)
+                                <span>{{ $summary }}</span>
+                            @endif
+                            <span>{{ $activity->due_at?->toDayDateTimeString() }}</span>
+                            <span class="fc-state is-{{ $state }}">{{ $stateLabel }}</span>
+                            <button type="button" wire:click="complete({{ $activity->id }})">Mark done</button>
+                            <button type="button" wire:click="reschedule({{ $activity->id }}, 'today')">Today</button>
+                            <button type="button" wire:click="reschedule({{ $activity->id }}, 'tomorrow')">Tomorrow</button>
+                            <button type="button" wire:click="reschedule({{ $activity->id }}, 'next week')">Next week</button>
+                            <button type="button" wire:click="cancelActivity({{ $activity->id }})">Cancel</button>
+                        </article>
                     @endforeach
-                </div>
-            @endforeach
-        </section>
-    @endunless
+                </section>
+            @endif
+        @endunless
 
-    @if ($showFiles || $files->isNotEmpty())
-        <section class="fc-files">
-            <h3>Files</h3>
-            @foreach ($files as $file)
-                <div>
-                    <a href="{{ route('chatter.attachments.download', $file) }}">{{ $file->name }}</a>
-                    @if ($file->isPreviewable())
-                        <a href="{{ route('chatter.attachments.preview', $file) }}" target="_blank">Preview</a>
-                    @endif
-                    @if ($file->is_primary)
-                        <em>Main</em>
-                    @endif
-                </div>
-            @endforeach
-            <button type="button" wire:click="uploadFiles">Attach files</button>
-        </section>
-    @endif
-
-    @if ($pinned->isNotEmpty())
-        <section class="fc-pinned">
-            @foreach ($pinned as $message)
-                <button type="button" wire:click="$set('jumpTo', {{ $message->id }})">Pinned: {{ \Illuminate\Support\Str::limit(trim(strip_tags($message->body)), 80) }}</button>
-            @endforeach
-        </section>
-    @endif
-
-    <ol class="fc-thread">
-        @foreach ($messages->limit(100)->get() as $message)
-            <li id="message-{{ $message->id }}" @class(['is-jump' => $jumpTo === $message->id])>
-                <header>
-                    <strong>{{ $message->authorName() }}</strong>
-                    <time>{{ $message->created_at?->diffForHumans() }}</time>
-                    @if ($message->edited_at)
-                        <em>edited</em>
-                    @endif
-                    @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
-                        <span class="fc-warning">Delivery failed</span>
-                    @endif
-                </header>
-                <div class="fc-body">
-                    {!! $translations[$message->id] ?? $message->body !!}
-                </div>
-                @if ($message->trackingValues->isNotEmpty())
-                    <ul>
-                        @foreach ($message->trackingValues as $change)
-                            <li>{{ $change->label }}: {{ $change->old_display ?? 'empty' }} → {{ $change->new_display ?? 'empty' }}</li>
-                        @endforeach
-                    </ul>
+        <ol class="fc-thread">
+            @php
+                $showedOlder = false;
+                $lastDateKey = null;
+            @endphp
+            @foreach ($messages as $message)
+                @if (! $showedOlder && $hasOlder && $contiguousFloor !== null && (int) $message->id < (int) $contiguousFloor)
+                    <li class="fc-older-wrap">
+                        <button type="button" class="fc-older" wire:key="fc-older-{{ $contiguousFloor }}" x-on:click="loadOlder()">Older messages</button>
+                    </li>
+                    @php
+                        $showedOlder = true;
+                        $lastDateKey = null;
+                    @endphp
                 @endif
-                @foreach ($message->linkPreviews->where('hidden', false)->where('status', 'ready') as $preview)
-                    <aside>
-                        <strong>{{ $preview->title }}</strong>
-                        <p>{{ $preview->description }}</p>
-                        <button type="button" wire:click="hidePreview({{ $preview->id }})">Hide</button>
-                    </aside>
-                @endforeach
-                <div class="fc-message-actions">
-                    @foreach ($message->reactions->groupBy('emoji') as $emoji => $rows)
-                        <button type="button" wire:click="toggleReaction({{ $message->id }}, '{{ $emoji }}')">{{ $emoji }} {{ $rows->count() }}</button>
-                    @endforeach
-                    <button type="button" wire:click="toggleReaction({{ $message->id }}, '👍')">👍</button>
-                    <button type="button" wire:click="reply({{ $message->id }})">Reply</button>
-                    <button type="button" wire:click="forward({{ $message->id }})">Forward</button>
-                    <button type="button" wire:click="togglePin({{ $message->id }})">{{ $message->pinned_at ? 'Unpin' : 'Pin' }}</button>
-                    @if ($translatorEnabled)
-                        <button type="button" wire:click="translate({{ $message->id }})">Translate</button>
-                    @endif
-                    <button type="button" wire:click="$set('editingId', {{ $message->id }})">Edit</button>
-                    <button type="button" wire:click="deleteMessage({{ $message->id }})">Delete</button>
-                </div>
-                @if ($editingId === $message->id)
-                    <textarea wire:model="editBody">{{ strip_tags($message->body) }}</textarea>
-                    <button type="button" wire:click="saveEdit">Save</button>
+                @php
+                    $dateKey = $message->created_at?->toDateString();
+                @endphp
+                @if ($dateKey !== null && $dateKey !== $lastDateKey)
+                    <li class="fc-date" wire:key="fc-date-{{ $dateKey }}-{{ $message->id }}"><span>{{ $message->created_at->format('M j, Y') }}</span></li>
+                    @php $lastDateKey = $dateKey; @endphp
                 @endif
-            </li>
-        @endforeach
-    </ol>
+                @php
+                    $activityEvent = $message->activityEvent();
+                    $isSystem = $activityEvent === null && $message->kind === 'system';
+                    $trackingChanges = $isSystem ? $message->trackingChanges() : [];
+                    $historyVerb = $isSystem ? $message->historyVerb() : '';
+                    $authorName = $message->authorName();
+                    $systemAuthor = ! ($message->author instanceof \Illuminate\Database\Eloquent\Model)
+                        && ($message->kind === 'system' || $authorName === \Coolsam\Chatter\Chatter\ChatterSettings::$systemAuthor);
+                    $isMail = $this->messageIsExternal($message);
+                    $isInternalComment = $message->kind === 'comment' && (bool) ($message->subtype?->internal);
+                @endphp
+
+                @if ($activityEvent)
+                    <li
+                        id="message-{{ $message->id }}"
+                        wire:key="message-{{ $message->id }}"
+                        x-data="{ actionsOpen: false }"
+                        @class(['fc-event', 'is-activity', 'is-'.$activityEvent['state'], 'is-jump' => (int) $jumpTo === (int) $message->id])
+                        :class="{ 'is-actions-open': actionsOpen }"
+                    >
+                        <div class="fc-entry">
+                            @include('chatter::components.avatar', ['name' => $authorName, 'system' => $systemAuthor])
+                            <div class="fc-entry-main">
+                                <header class="fc-message-meta">
+                                    <strong>{{ $authorName }}</strong>
+                                    <time>{{ $message->created_at?->format('M j, g:i A') }}</time>
+                                    @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
+                                        <span class="fc-warning is-failed">Delivery failed</span>
+                                    @endif
+                                    @include('chatter::components.message-actions', ['message' => $message])
+                                </header>
+                                <div class="fc-event-line">
+                                    <p class="fc-event-verb">{{ $activityEvent['type'] }}</p>
+                                    <span class="fc-state is-{{ $activityEvent['state'] }}">{{ $activityEvent['stateLabel'] }}</span>
+                                </div>
+                                @if ($activityEvent['showSummary'])
+                                    <p class="fc-event-summary fc-clamp" title="{{ $activityEvent['summary'] }}">{{ $activityEvent['summary'] }}</p>
+                                @endif
+                                @if ($activityEvent['showNote'])
+                                    <div class="fc-event-original-note">
+                                        <span class="fc-event-original-note-label">Original note:</span>
+                                        <div class="fc-event-note fc-event-note-body" @if (filled($activityEvent['note'])) title="{{ $activityEvent['note'] }}" @endif>
+                                            {!! $activityEvent['noteHtml'] !!}
+                                        </div>
+                                    </div>
+                                @endif
+                                @if ($activityEvent['showFeedback'])
+                                    <p class="fc-event-note fc-clamp" title="{{ $activityEvent['feedback'] }}">{{ $activityEvent['feedback'] }}</p>
+                                @endif
+                                @include('chatter::components.message-reactions', ['message' => $message])
+                            </div>
+                        </div>
+                    </li>
+                @elseif ($isSystem)
+                    <li
+                        id="message-{{ $message->id }}"
+                        wire:key="message-{{ $message->id }}"
+                        x-data="{ actionsOpen: false }"
+                        @class(['fc-event', 'is-tracking' => $trackingChanges !== [], 'is-jump' => (int) $jumpTo === (int) $message->id])
+                        :class="{ 'is-actions-open': actionsOpen }"
+                    >
+                        <div class="fc-entry">
+                            @include('chatter::components.avatar', ['name' => $authorName, 'system' => $systemAuthor])
+                            <div class="fc-entry-main">
+                                <header class="fc-message-meta">
+                                    <strong>{{ $authorName }}</strong>
+                                    <time>{{ $message->created_at?->format('M j, g:i A') }}</time>
+                                    @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
+                                        <span class="fc-warning is-failed">Delivery failed</span>
+                                    @endif
+                                    @include('chatter::components.message-actions', ['message' => $message])
+                                </header>
+                                <p class="fc-event-verb" title="{{ $historyVerb }}">{{ $historyVerb }}</p>
+                                @if ($trackingChanges !== [])
+                                    <ul class="fc-changes">
+                                        @foreach ($trackingChanges as $change)
+                                            @php
+                                                $longChange = $message->trackingChangeIsLong($change['old'], $change['new']);
+                                            @endphp
+                                            <li class="fc-change {{ $longChange ? 'is-long' : 'is-short' }}">
+                                                <span class="fc-change-field">{{ $change['label'] }}</span>
+                                                @if ($longChange)
+                                                    <span class="fc-change-old fc-clamp" title="{{ $change['old'] }}">{{ $change['old'] }}</span>
+                                                    <span class="fc-change-new fc-clamp" title="{{ $change['new'] }}">{{ $change['new'] }}</span>
+                                                @else
+                                                    <span class="fc-change-pair">
+                                                        <span class="fc-change-old" title="{{ $change['old'] }}">{{ $change['old'] }}</span>
+                                                        <span class="fc-change-arrow" aria-hidden="true">→</span>
+                                                        <span class="fc-change-new" title="{{ $change['new'] }}">{{ $change['new'] }}</span>
+                                                    </span>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                                @include('chatter::components.message-reactions', ['message' => $message])
+                            </div>
+                        </div>
+                    </li>
+                @else
+                    <li
+                        id="message-{{ $message->id }}"
+                        wire:key="message-{{ $message->id }}"
+                        x-data="{ actionsOpen: false }"
+                        @class(['fc-message', 'is-jump' => (int) $jumpTo === (int) $message->id, 'is-note' => $message->kind === 'note', 'is-mail' => $isMail, 'is-internal' => $isInternalComment])
+                        :class="{ 'is-actions-open': actionsOpen }"
+                    >
+                        <div class="fc-entry">
+                            @include('chatter::components.avatar', ['name' => $authorName, 'system' => $systemAuthor])
+                            <div class="fc-entry-main">
+                                <header class="fc-message-meta">
+                                    <strong>{{ $authorName }}</strong>
+                                    <time>{{ $message->created_at?->format('M j, g:i A') }}</time>
+                                    @if ($isMail)
+                                        <span class="fc-envelope" title="Email" aria-hidden="true">
+                                            <svg class="fc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                <rect x="3" y="6" width="18" height="12" rx="1.5"></rect>
+                                                <path d="M4 7l8 6 8-6"></path>
+                                            </svg>
+                                        </span>
+                                    @endif
+                                    @if ($message->kind === 'note')
+                                        <span class="fc-note-label">Note</span>
+                                    @elseif ($isInternalComment)
+                                        <span class="fc-note-label">Internal</span>
+                                    @endif
+                                    @if ($message->edited_at)
+                                        <em>edited</em>
+                                    @endif
+                                    @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
+                                        <span class="fc-warning is-failed">Delivery failed</span>
+                                    @endif
+                                    @include('chatter::components.message-actions', ['message' => $message])
+                                </header>
+                                @if ($isMail)
+                                    <div class="fc-mail-card">
+                                        @if (filled($message->mail_subject))
+                                            <p class="fc-mail-subject">Subject: {{ $message->mail_subject }}</p>
+                                        @endif
+                                        <div class="fc-body">
+                                            {!! $translations[$message->id] ?? $message->body !!}
+                                        </div>
+                                    </div>
+                                @else
+                                    <div class="fc-body">
+                                        {!! $translations[$message->id] ?? $message->body !!}
+                                    </div>
+                                @endif
+                                @foreach ($message->linkPreviews->where('hidden', false)->where('status', 'ready') as $preview)
+                                    <aside class="fc-preview">
+                                        <strong>{{ $preview->title }}</strong>
+                                        <p>{{ $preview->description }}</p>
+                                        <button type="button" wire:click="hidePreview({{ $preview->id }})">Hide</button>
+                                    </aside>
+                                @endforeach
+                                @if ($message->attachments->isNotEmpty())
+                                    <div class="fc-file-grid">
+                                        @foreach ($message->attachments as $file)
+                                            @include('chatter::components.attachment', ['attachment' => $file, 'fileKey' => 'message-'.$message->id.'-'.$file->id])
+                                        @endforeach
+                                    </div>
+                                @endif
+                                @include('chatter::components.message-reactions', ['message' => $message])
+                                @if ($editingId === $message->id)
+                                    <div class="fc-edit">
+                                        <textarea wire:model="editBody">{{ strip_tags($message->body) }}</textarea>
+                                        <button type="button" class="fc-primary" wire:click="saveEdit">Save</button>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </li>
+                @endif
+            @endforeach
+            @if ($hasOlder && ! $showedOlder)
+                <li class="fc-older-wrap">
+                    <button type="button" class="fc-older" wire:key="fc-older-{{ $contiguousFloor ?? 'end' }}" x-on:click="loadOlder()">Older messages</button>
+                </li>
+            @endif
+        </ol>
+    </div>
+    </div>
+
+    @include('chatter::components.preview')
+
+    {{-- Outside .fc-panel; action-modal override teleports past .fi-layout overflow-x-clip. --}}
+    <x-filament-actions::modals />
 </div>

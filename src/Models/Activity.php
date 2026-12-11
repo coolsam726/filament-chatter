@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Models;
+namespace Coolsam\Chatter\Models;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;

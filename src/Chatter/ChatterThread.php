@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Chatter;
+namespace Coolsam\Chatter\Chatter;
 
 use Carbon\CarbonInterface;
-use FilamentChatter\Models\Activity;
-use FilamentChatter\Models\Attachment;
-use FilamentChatter\Models\Follower;
-use FilamentChatter\Models\Message;
-use FilamentChatter\Models\ScheduledMessage;
-use FilamentChatter\Services\ChatterAuthorizer;
-use FilamentChatter\Services\ChatterService;
+use Coolsam\Chatter\Models\Activity;
+use Coolsam\Chatter\Models\Attachment;
+use Coolsam\Chatter\Models\Follower;
+use Coolsam\Chatter\Models\Message;
+use Coolsam\Chatter\Models\ScheduledMessage;
+use Coolsam\Chatter\Services\ChatterAuthorizer;
+use Coolsam\Chatter\Services\ChatterService;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +44,7 @@ class ChatterThread
         ?Model $author = null,
         ?string $emailFrom = null,
         bool $authorize = true,
+        ?string $subtype = null,
     ): Message | ScheduledMessage {
         return $this->service->post(
             $this->record,
@@ -55,6 +56,7 @@ class ChatterThread
             subject: $subject,
             parent: $parent,
             kind: $kind,
+            subtype: $subtype,
             author: $author,
             scheduledAt: $scheduledAt,
             emailFrom: $emailFrom,
@@ -145,7 +147,7 @@ class ChatterThread
         $user ??= auth()->user();
         $query = Message::query()
             ->forSubject($this->record)
-            ->with(['author', 'subtype', 'trackingValues', 'reactions', 'attachments', 'linkPreviews', 'notifications'])
+            ->with(['author', 'subtype', 'trackingValues', 'reactions', 'attachments', 'linkPreviews', 'notifications', 'activity.type'])
             ->latest('id');
 
         if ($publicOnly || ! $this->authorizer->canViewInternal($user, $this->record)) {

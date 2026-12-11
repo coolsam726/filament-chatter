@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Filament\Resources\Blacklists\Pages;
+namespace Coolsam\Chatter\Filament\Resources\Blacklists\Pages;
 
 use Filament\Resources\Pages\ListRecords;
-use FilamentChatter\Filament\Resources\Blacklists\BlacklistResource;
+use Coolsam\Chatter\Filament\Resources\Blacklists\BlacklistResource;
 
 class ListBlacklists extends ListRecords
 {

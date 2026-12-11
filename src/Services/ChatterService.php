@@ -2,30 +2,30 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Services;
+namespace Coolsam\Chatter\Services;
 
 use Carbon\CarbonInterface;
-use FilamentChatter\Chatter\Chatter;
-use FilamentChatter\Chatter\ChatterContext;
-use FilamentChatter\Chatter\ChatterRegistry;
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Chatter\SubtypeDefinition;
-use FilamentChatter\Contracts\ChatterChannel;
-use FilamentChatter\Events\ChatterUpdated;
-use FilamentChatter\Models\Activity;
-use FilamentChatter\Models\ActivityPlan;
-use FilamentChatter\Models\ActivityPlanLine;
-use FilamentChatter\Models\ActivityType;
-use FilamentChatter\Models\Attachment;
-use FilamentChatter\Models\Blacklist;
-use FilamentChatter\Models\Follower;
-use FilamentChatter\Models\Message;
-use FilamentChatter\Models\ScheduledMessage;
-use FilamentChatter\Models\Subtype;
-use FilamentChatter\Models\Template;
-use FilamentChatter\Models\TrackingValue;
-use FilamentChatter\Support\ActorRef;
-use FilamentChatter\Support\ChatterChannels;
+use Coolsam\Chatter\Chatter\Chatter;
+use Coolsam\Chatter\Chatter\ChatterContext;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Chatter\SubtypeDefinition;
+use Coolsam\Chatter\Contracts\ChatterChannel;
+use Coolsam\Chatter\Events\ChatterUpdated;
+use Coolsam\Chatter\Models\Activity;
+use Coolsam\Chatter\Models\ActivityPlan;
+use Coolsam\Chatter\Models\ActivityPlanLine;
+use Coolsam\Chatter\Models\ActivityType;
+use Coolsam\Chatter\Models\Attachment;
+use Coolsam\Chatter\Models\Blacklist;
+use Coolsam\Chatter\Models\Follower;
+use Coolsam\Chatter\Models\Message;
+use Coolsam\Chatter\Models\ScheduledMessage;
+use Coolsam\Chatter\Models\Subtype;
+use Coolsam\Chatter\Models\Template;
+use Coolsam\Chatter\Models\TrackingValue;
+use Coolsam\Chatter\Support\ActorRef;
+use Coolsam\Chatter\Support\ChatterChannels;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -358,6 +358,74 @@ class ChatterService
         if (ChatterContext::allowsSubscription()) {
             $this->subscribeUserFields($record, $configuration, onlyChanged: true);
         }
+    }
+
+    /**
+     * Post a related-model create / update / delete onto the parent timeline.
+     *
+     * @param  array{fields: array<int, string>, title: ?string, label: ?string}  $options
+     * @param  'added'|'updated'|'deleted'  $action
+     * @param  list<array{field: string, label: string, value_type: string, old_display: ?string, new_display: ?string, old_value: mixed, new_value: mixed, currency: ?string, sort: int}>  $changes
+     */
+    public function logRelatedChange(
+        Model $parent,
+        string $relation,
+        array $options,
+        string $action,
+        Model $child,
+        array $changes,
+    ): ?Message {
+        if (! ChatterContext::allowsTracking() || ChatterContext::isPaused()) {
+            return null;
+        }
+
+        if ($this->configuration($parent) === null) {
+            return null;
+        }
+
+        $label = $options['label'] ?? Str::headline(Str::singular($relation));
+
+        $titleAttribute = $options['title'] ?? null;
+        $title = null;
+
+        if (is_string($titleAttribute) && $titleAttribute !== '') {
+            $raw = $child->getAttribute($titleAttribute);
+
+            if (filled($raw) && is_scalar($raw)) {
+                $title = (string) $raw;
+            }
+        }
+
+        $verb = match ($action) {
+            'added' => 'added',
+            'deleted' => 'deleted',
+            default => 'updated',
+        };
+
+        $body = $title !== null
+            ? sprintf('%s %s: %s', $label, $verb, $title)
+            : sprintf('%s %s', $label, $verb);
+        $message = $this->post(
+            $parent,
+            $body,
+            kind: 'system',
+            subtype: 'note',
+            authorize: false,
+            notify: true,
+        );
+
+        if (! $message instanceof Message) {
+            return null;
+        }
+
+        foreach ($changes as $change) {
+            TrackingValue::query()->create([
+                'message_id' => $message->id,
+                ...$change,
+            ]);
+        }
+
+        return $message;
     }
 
     /**

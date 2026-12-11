@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Models;
+namespace Coolsam\Chatter\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,11 +34,59 @@ class Attachment extends Model
         return $this->morphTo();
     }
 
+    public function isImage(): bool
+    {
+        return str_starts_with($this->mimeType(), 'image/');
+    }
+
+    public function isPdf(): bool
+    {
+        return $this->mimeType() === 'application/pdf';
+    }
+
+    public function isPlainText(): bool
+    {
+        return $this->mimeType() === 'text/plain';
+    }
+
     public function isPreviewable(): bool
     {
-        $mime = (string) $this->mime;
+        if ($this->isImage() || $this->isPdf()) {
+            return true;
+        }
 
-        return str_starts_with($mime, 'image/') || $mime === 'application/pdf';
+        return $this->isPlainText() && $this->isStored();
+    }
+
+    public function isStored(): bool
+    {
+        if (! is_string($this->path) || $this->path === '') {
+            return false;
+        }
+
+        $disk = is_string($this->disk) && $this->disk !== '' ? $this->disk : 'local';
+
+        return Storage::disk($disk)->exists($this->path);
+    }
+
+    public function extensionLabel(): string
+    {
+        $extension = pathinfo((string) $this->name, PATHINFO_EXTENSION);
+        $label = strtoupper(substr($extension, 0, 4));
+
+        return $label !== '' ? $label : 'FILE';
+    }
+
+    private function mimeType(): string
+    {
+        $mime = strtolower(trim((string) $this->mime));
+        $separator = strpos($mime, ';');
+
+        if ($separator !== false) {
+            $mime = trim(substr($mime, 0, $separator));
+        }
+
+        return $mime;
     }
 
     public function contents(): ?string

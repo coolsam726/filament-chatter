@@ -2,18 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Resources\Pages;
+namespace Coolsam\Chatter\Resources\Pages;
 
 use Filament\Actions\Action;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Livewire;
+use Filament\Facades\Filament;
 use Filament\Schemas\Schema;
-use FilamentChatter\Chatter\Chatter;
-use FilamentChatter\Chatter\ChatterRegistry;
-use FilamentChatter\Livewire\ChatterPanel;
-use FilamentChatter\Resources\Concerns\HasChatter;
-use FilamentChatter\Services\ChatterService;
+use Filament\Support\Enums\Width;
+use Coolsam\Chatter\Chatter\Chatter;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Resources\Concerns\HasChatter;
+use Coolsam\Chatter\Services\ChatterService;
 use Livewire\Attributes\On;
 
 trait HasChatterPanel
@@ -23,27 +21,64 @@ trait HasChatterPanel
         return $this->chatterLayout($schema);
     }
 
+    /**
+     * Record body only. The Odoo-style split (header/actions + body | chatter)
+     * lives in chatter::pages.record so maxWidth never wraps the chatter.
+     */
     public function chatterLayout(Schema $schema): Schema
     {
-        $recordColumn = $this->chatterRecordColumn();
+        return $schema->components($this->chatterRecordColumn());
+    }
 
-        if (! $this->chatterIsEnabled()) {
-            return $schema->components($recordColumn);
+    public function defaultForm(Schema $schema): Schema
+    {
+        $schema = parent::defaultForm($schema);
+
+        // Resource forms default to two columns, and a section spans one of them.
+        // Next to chatter that leaves the record card at half of the left pane.
+        // One column lets the card fill that pane; nested columns() on a section
+        // still lay out its fields.
+        if ($this->chatterIsEnabled()) {
+            $schema->columns(['default' => 1, 'lg' => 1]);
         }
 
-        return $schema->components([
-            Grid::make(['default' => 1, 'lg' => 12])->schema([
-                Group::make($recordColumn)->columnSpan(['default' => 1, 'lg' => 8]),
-                Livewire::make(ChatterPanel::class)
-                    ->data(fn (): array => [
-                        'subjectType' => $this->getRecord()->getMorphClass(),
-                        'subjectId' => $this->getRecord()->getKey(),
-                        'portal' => false,
-                    ])
-                    ->key('chatter-'.$this->getRecord()->getKey())
-                    ->columnSpan(['default' => 1, 'lg' => 4]),
-            ]),
-        ]);
+        return $schema;
+    }
+
+    public function defaultInfolist(Schema $schema): Schema
+    {
+        if (method_exists(get_parent_class($this) ?: '', 'defaultInfolist')) {
+            $schema = parent::defaultInfolist($schema);
+        }
+
+        if ($this->chatterIsEnabled()) {
+            $schema->columns(['default' => 1, 'lg' => 1]);
+        }
+
+        return $schema;
+    }
+
+    /**
+     * Full-bleed fi-main so the split can pin chatter to the extreme right.
+     * Body maxWidth is applied inside .fc-split-body instead.
+     */
+    public function getMaxContentWidth(): Width | string | null
+    {
+        if ($this->chatterIsEnabled()) {
+            return Width::Full;
+        }
+
+        return $this->maxContentWidth;
+    }
+
+    /**
+     * Max width for the main (left) column only — page header, actions, form.
+     */
+    public function getChatterBodyMaxContentWidth(): Width | string
+    {
+        return $this->maxContentWidth
+            ?? Filament::getMaxContentWidth()
+            ?? Width::SevenExtraLarge;
     }
 
     /**
@@ -66,6 +101,17 @@ trait HasChatterPanel
         }
 
         return $components;
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getPageClasses(): array
+    {
+        return [
+            ...parent::getPageClasses(),
+            ...($this->chatterIsEnabled() ? ['fc-split-page'] : []),
+        ];
     }
 
     /**
@@ -132,7 +178,7 @@ trait HasChatterPanel
         }
     }
 
-    protected function chatterIsEnabled(): bool
+    public function chatterIsEnabled(): bool
     {
         $resource = static::getResource();
 

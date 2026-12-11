@@ -6,7 +6,7 @@ namespace Workbench\App\Providers;
 
 use Filament\Panel;
 use Filament\PanelProvider;
-use FilamentChatter\ChatterPlugin;
+use Coolsam\Chatter\ChatterPlugin;
 
 class WorkbenchPanelProvider extends PanelProvider
 {

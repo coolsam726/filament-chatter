@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Jobs;
+namespace Coolsam\Chatter\Jobs;
 
-use FilamentChatter\Models\LinkPreview;
-use FilamentChatter\Services\LinkPreviewFetcher;
+use Coolsam\Chatter\Models\LinkPreview;
+use Coolsam\Chatter\Services\LinkPreviewFetcher;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

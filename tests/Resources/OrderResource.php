@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Resources;
+namespace Coolsam\Chatter\Tests\Resources;
 
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use FilamentChatter\Chatter\Chatter;
-use FilamentChatter\Resources\Concerns\HasChatter;
-use FilamentChatter\Tests\Models\Order;
+use Filament\Schemas\Schema;
+use Coolsam\Chatter\Chatter\Chatter;
+use Coolsam\Chatter\Resources\Concerns\HasChatter;
+use Coolsam\Chatter\Tests\Models\Order;
+use Coolsam\Chatter\Tests\Resources\Pages\EditOrder;
+use Coolsam\Chatter\Tests\Resources\Pages\ListOrders;
+use Coolsam\Chatter\Tests\Resources\RelationManagers\OrderItemsRelationManager;
 
 class OrderResource extends Resource
 {
@@ -15,11 +20,27 @@ class OrderResource extends Resource
 
     protected static ?string $model = Order::class;
 
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            TextInput::make('reference'),
+            TextInput::make('status'),
+        ]);
+    }
+
     public static function chatter(Chatter $chatter): Chatter
     {
         return $chatter
             ->track(['reference', 'status', 'assignee_id', 'customer_id', 'total'])
             ->trackMoney('total', 'currency')
+            ->trackRelation('customer_id', 'name')
+            ->trackRelations([
+                'items' => [
+                    'fields' => ['name', 'quantity', 'unit_price'],
+                    'title' => 'name',
+                    'label' => 'Order item',
+                ],
+            ])
             ->subtype(
                 'confirmed',
                 'Order confirmed',
@@ -35,5 +56,20 @@ class OrderResource extends Resource
             ->activities()
             ->attachments(open: true)
             ->reloadRecordOnPost();
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            OrderItemsRelationManager::class,
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListOrders::route('/'),
+            'edit' => EditOrder::route('/{record}/edit'),
+        ];
     }
 }

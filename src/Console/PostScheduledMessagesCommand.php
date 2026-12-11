@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Console;
+namespace Coolsam\Chatter\Console;
 
-use FilamentChatter\Services\ChatterService;
+use Coolsam\Chatter\Services\ChatterService;
 use Illuminate\Console\Command;
 
 class PostScheduledMessagesCommand extends Command

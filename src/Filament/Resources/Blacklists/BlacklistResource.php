@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Filament\Resources\Blacklists;
+namespace Coolsam\Chatter\Filament\Resources\Blacklists;
 
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -13,8 +13,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FilamentChatter\Filament\Resources\Blacklists\Pages\ListBlacklists;
-use FilamentChatter\Models\Blacklist;
+use Coolsam\Chatter\Filament\Resources\Blacklists\Pages\ListBlacklists;
+use Coolsam\Chatter\Models\Blacklist;
 
 class BlacklistResource extends Resource
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Filament\Resources\ActivityTypes\Pages;
+namespace Coolsam\Chatter\Filament\Resources\ActivityTypes\Pages;
 
 use Filament\Resources\Pages\ListRecords;
-use FilamentChatter\Filament\Resources\ActivityTypes\ActivityTypeResource;
+use Coolsam\Chatter\Filament\Resources\ActivityTypes\ActivityTypeResource;
 
 class ListActivityTypes extends ListRecords
 {

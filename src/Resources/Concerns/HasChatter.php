@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Resources\Concerns;
+namespace Coolsam\Chatter\Resources\Concerns;
 
-use FilamentChatter\Chatter\Chatter;
+use Coolsam\Chatter\Chatter\Chatter;
 
 trait HasChatter
 {

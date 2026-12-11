@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Http\Controllers;
+namespace Coolsam\Chatter\Http\Controllers;
 
-use FilamentChatter\Models\Attachment;
-use FilamentChatter\Services\ChatterAuthorizer;
+use Coolsam\Chatter\Models\Attachment;
+use Coolsam\Chatter\Services\ChatterAuthorizer;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -24,8 +24,12 @@ class AttachmentController
         $this->authorize($attachment, $authorizer);
         abort_unless($attachment->isPreviewable(), 404);
 
+        $filename = str_replace(['"', "\r", "\n"], '', (string) $attachment->name);
+
         return Storage::disk($attachment->disk)->response($attachment->path, $attachment->name, [
             'Content-Type' => $attachment->mime ?: 'application/octet-stream',
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Models\Concerns;
+namespace Coolsam\Chatter\Models\Concerns;
 
-use FilamentChatter\Models\Alias;
+use Coolsam\Chatter\Models\Alias;
 use Illuminate\Database\Eloquent\Model;
 
 trait HasChatterAlias

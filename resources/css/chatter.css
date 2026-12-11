@@ -1,72 +1,3151 @@
-.fc-panel {
-    position: sticky;
-    top: 1rem;
-    max-height: calc(100dvh - 6rem);
-    overflow: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 0.75rem;
-    border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-    border-radius: 0.75rem;
-    background: color-mix(in srgb, canvas 92%, currentColor 8%);
-    font-size: 0.875rem;
+/*
+ * Chatter panel. Filament v5 injects the active theme on :root as
+ * --gray-50…950, --primary-50…950, and the semantic --danger/warning/success
+ * scales. Dark mode is the `dark` class on the document element.
+ * The chatter column is transparent so it inherits the Filament page/body
+ * background (not a white/gray-900 card). Actions and accents use the primary
+ * scale only. Notes stay on the gray scale so they read as internal.
+ */
+
+/*
+ * Odoo-style split (lg+): partition ABOVE body maxWidth. Left column holds
+ * Filament header/actions/form under .fc-split-body maxWidth; right column is
+ * chatter only, flush to the extreme right of fi-main. Scoped to
+ * .fc-split-page so other admin pages keep normal fi-main / page scroll.
+ */
+.fc-split {
+    --fc-chatter-width: 36%;
 }
 
-@media (max-width: 1023px) {
-    .fc-panel {
-        position: static;
-        max-height: none;
-    }
+.fc-split-resizer {
+    display: none;
+}
+
+.fc-split-body {
+    box-sizing: border-box;
+    width: 100%;
+    margin-inline: auto;
+}
+
+/*
+ * Filament v5 scopes fi-width-* to :is(.fi-main, .fi-simple-main) only.
+ * Chatter puts those classes on .fc-split-body so fi-main can stay full-bleed;
+ * mirror the same max-width tokens here (see filament layout.css).
+ */
+.fc-split-body.fi-width-3xs { max-width: var(--container-3xs, 16rem); }
+.fc-split-body.fi-width-2xs { max-width: var(--container-2xs, 18rem); }
+.fc-split-body.fi-width-xs { max-width: var(--container-xs, 20rem); }
+.fc-split-body.fi-width-sm { max-width: var(--container-sm, 24rem); }
+.fc-split-body.fi-width-md { max-width: var(--container-md, 28rem); }
+.fc-split-body.fi-width-lg { max-width: var(--container-lg, 32rem); }
+.fc-split-body.fi-width-xl { max-width: var(--container-xl, 36rem); }
+.fc-split-body.fi-width-2xl { max-width: var(--container-2xl, 42rem); }
+.fc-split-body.fi-width-3xl { max-width: var(--container-3xl, 48rem); }
+.fc-split-body.fi-width-4xl { max-width: var(--container-4xl, 56rem); }
+.fc-split-body.fi-width-5xl { max-width: var(--container-5xl, 64rem); }
+.fc-split-body.fi-width-6xl { max-width: var(--container-6xl, 72rem); }
+.fc-split-body.fi-width-7xl { max-width: var(--container-7xl, 80rem); }
+.fc-split-body.fi-width-none { max-width: none; }
+.fc-split-body.fi-width-full { max-width: 100%; }
+.fc-split-body.fi-width-min { max-width: min-content; }
+.fc-split-body.fi-width-max { max-width: max-content; }
+.fc-split-body.fi-width-fit { max-width: fit-content; }
+.fc-split-body.fi-width-prose { max-width: 65ch; }
+.fc-split-body.fi-width-screen-sm { max-width: var(--breakpoint-sm, 40rem); }
+.fc-split-body.fi-width-screen-md { max-width: var(--breakpoint-md, 48rem); }
+.fc-split-body.fi-width-screen-lg { max-width: var(--breakpoint-lg, 64rem); }
+.fc-split-body.fi-width-screen-xl { max-width: var(--breakpoint-xl, 80rem); }
+.fc-split-body.fi-width-screen-2xl { max-width: var(--breakpoint-2xl, 96rem); }
+.fc-split-body.fi-width-screen { max-width: 100%; }
+.fc-split-body.fi-width-container {
+    width: 100%;
+    max-width: 100%;
+}
+
+@media (min-width: 40rem) {
+    .fc-split-body.fi-width-container { max-width: 40rem; }
+}
+
+@media (min-width: 48rem) {
+    .fc-split-body.fi-width-container { max-width: 48rem; }
+}
+
+@media (min-width: 64rem) {
+    .fc-split-body.fi-width-container { max-width: 64rem; }
+}
+
+@media (min-width: 80rem) {
+    .fc-split-body.fi-width-container { max-width: 80rem; }
+}
+
+@media (min-width: 96rem) {
+    .fc-split-body.fi-width-container { max-width: 96rem; }
+}
+
+.fc-panel {
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 0 0.9rem;
+    color: var(--gray-950);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color-scheme: light;
+    /* No card fill — inherit Filament page/body background. */
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    accent-color: var(--primary-600);
+}
+
+.dark .fc-panel {
+    color: #fff;
+    color-scheme: dark;
+    background: transparent;
+}
+
+.fc-panel > :not(.fc-toolbar) {
+    margin-inline: 0.85rem;
+}
+
+.fc-panel > .fc-scroll {
+    margin-inline: 0;
+    padding: 0.15rem 0.85rem 0;
+}
+
+.fc-scroll {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    min-width: 0;
 }
 
 .fc-toolbar,
-.fc-composer-actions,
-.fc-message-actions,
-.fc-activity-form,
+.fc-assistant,
 .fc-composer {
+    flex-shrink: 0;
+}
+
+.fc-toolbar {
+    order: 0;
+}
+
+.fc-assistant,
+.fc-composer {
+    order: 1;
+}
+
+.fc-scroll {
+    order: 2;
+}
+
+@media (min-width: 1024px) {
+    /*
+     * Lock only this record page inside fi-main. Do not set overflow on
+     * html/body — Filament modals/notifications/slide-overs teleport to body.
+     * Zero fi-main inline padding so chatter can sit on the extreme right of
+     * fi-main-ctn; restore Filament’s page gutters (lg:px-8) equally on the
+     * main column so 100%-wide body content is not flush into the resizer.
+     */
+    .fi-main:has(.fc-split-page) {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - var(--topbar-height, 4rem));
+        max-height: calc(100dvh - var(--topbar-height, 4rem));
+        max-width: none;
+        padding-inline: 0;
+        overflow: hidden;
+    }
+
+    .fi-page.fc-split-page {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .fc-split {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 0;
+        min-height: 0;
+        width: 100%;
+        max-width: 100%;
+        overflow: hidden;
+    }
+
+    .fc-split-main {
+        flex: 1 1 auto;
+        min-width: 40%;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        /* Match Filament .fi-main lg:px-8; outside .fc-split-body max-width. */
+        padding-inline: var(--spacing-8, 2rem);
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--gray-400) 80%, transparent) transparent;
+    }
+
+    .fc-split-body {
+        box-sizing: border-box;
+        width: 100%;
+        margin-inline: auto;
+        padding-block-end: 1rem;
+    }
+
+    .fc-split-main .fi-page-header-main-ctn,
+    .fc-split-main .fi-page-main,
+    .fc-split-main .fi-page-content {
+        min-width: 0;
+    }
+
+    /* Zero-width flex slot; ::after is the draggable hit target on the seam. */
+    .fc-split-resizer {
+        position: relative;
+        z-index: 2;
+        display: block;
+        flex: 0 0 0;
+        width: 0;
+        min-width: 0;
+        align-self: stretch;
+        cursor: col-resize;
+        touch-action: none;
+        user-select: none;
+    }
+
+    .fc-split-resizer::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        left: 50%;
+        width: 1px;
+        background: color-mix(in oklab, var(--gray-950) 14%, transparent);
+        transform: translateX(-50%);
+        pointer-events: none;
+    }
+
+    .dark .fc-split-resizer::before {
+        background: color-mix(in oklab, white 16%, transparent);
+    }
+
+    .fc-split-resizer::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        left: -0.5rem;
+        width: 1rem;
+    }
+
+    .fc-split-handle {
+        position: absolute;
+        top: 0.55rem;
+        left: 50%;
+        z-index: 1;
+        box-sizing: border-box;
+        width: 0.7rem;
+        height: 1.55rem;
+        margin-left: -0.35rem;
+        border: 1px solid color-mix(in oklab, var(--gray-950) 16%, transparent);
+        border-radius: 999px;
+        background:
+            linear-gradient(
+                90deg,
+                transparent 0.18rem,
+                color-mix(in oklab, var(--gray-950) 35%, transparent) 0.18rem,
+                color-mix(in oklab, var(--gray-950) 35%, transparent) 0.26rem,
+                transparent 0.26rem,
+                transparent 0.4rem,
+                color-mix(in oklab, var(--gray-950) 35%, transparent) 0.4rem,
+                color-mix(in oklab, var(--gray-950) 35%, transparent) 0.48rem,
+                transparent 0.48rem
+            ),
+            #fff;
+        box-shadow: 0 1px 2px color-mix(in oklab, var(--gray-950) 10%, transparent);
+        pointer-events: none;
+    }
+
+    .dark .fc-split-handle {
+        border-color: color-mix(in oklab, white 18%, transparent);
+        background:
+            linear-gradient(
+                90deg,
+                transparent 0.18rem,
+                color-mix(in oklab, white 45%, transparent) 0.18rem,
+                color-mix(in oklab, white 45%, transparent) 0.26rem,
+                transparent 0.26rem,
+                transparent 0.4rem,
+                color-mix(in oklab, white 45%, transparent) 0.4rem,
+                color-mix(in oklab, white 45%, transparent) 0.48rem,
+                transparent 0.48rem
+            ),
+            var(--gray-900);
+        box-shadow: none;
+    }
+
+    .fc-split-resizer:hover::before,
+    .fc-split-dragging .fc-split-resizer::before {
+        background: var(--primary-500);
+    }
+
+    body.fc-split-dragging {
+        cursor: col-resize;
+        user-select: none;
+    }
+
+    body.fc-split-dragging iframe {
+        pointer-events: none;
+    }
+
+    .fc-split-chatter {
+        display: flex;
+        flex: 0 0 var(--fc-chatter-width);
+        flex-direction: column;
+        width: var(--fc-chatter-width);
+        min-width: 18.75rem;
+        max-width: 60%;
+        min-height: 0;
+        /* Column does not scroll — only .fc-scroll (timeline) does. */
+        overflow: hidden;
+        background: transparent;
+    }
+
+    /*
+     * Inner scroller model (Odoo): toolbar stays at the top of the column;
+     * the timeline body alone overflows. Affixed chrome is toggled via
+     * .is-affixed when scrollTop > 0 (see panel.blade.php).
+     */
+    .fc-split-chatter > div {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+    }
+
+    .fc-split-chatter .fc-panel {
+        flex: 1 1 auto;
+        gap: 0;
+        min-height: 0;
+        height: 100%;
+        max-height: none;
+        overflow: hidden;
+        padding-block-end: 0;
+        background: transparent;
+        /* Flush with the column; vertical seam comes from the resizer. */
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .fc-split-chatter .fc-panel > .fc-toolbar {
+        position: relative;
+        z-index: 5;
+        flex-shrink: 0;
+        width: 100%;
+        box-sizing: border-box;
+        /* Rest state: continuous with the page (no card fill, no chrome). */
+        background: transparent;
+        border-bottom: none;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .fc-split-chatter .fc-scroll {
+        order: 2;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-block-end: 0.9rem;
+        background: transparent;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--gray-400) 80%, transparent) transparent;
+    }
+
+    .fc-assistant,
+    .fc-composer,
+    .fc-popover {
+        order: 1;
+        flex-shrink: 0;
+    }
+
+    .dark .fc-split-main,
+    .dark .fc-split-chatter .fc-scroll {
+        scrollbar-color: color-mix(in oklab, var(--gray-500) 70%, transparent) transparent;
+    }
+}
+
+.fc-portal {
+    min-width: 0;
+}
+
+.fc-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    align-items: center;
+    margin: 0;
+    padding: 0.55rem;
+    background: transparent;
+    border-bottom: none;
+    box-shadow: none;
+}
+
+.dark .fc-toolbar {
+    background: transparent;
+}
+
+.fc-toolbar button,
+.fc-composer-actions button,
+.fc-msg-action,
+.fc-msg-more,
+.fc-msg-reaction,
+.fc-activity button,
+.fc-activity-actions button,
+.fc-followers button,
+.fc-files button,
+.fc-pinned button,
+.fc-search button,
+.fc-assistant button,
+.fc-preview button,
+.fc-edit button,
+.fc-recipients button,
+.fc-panel button.fc-primary {
+    box-sizing: border-box;
+    margin: 0;
+    appearance: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fc-toolbar button {
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.35rem 0.6rem;
+    color: var(--gray-600);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    background: transparent;
+}
+
+.fc-toolbar button:hover:not(.is-active) {
+    color: var(--gray-950);
+    background: color-mix(in oklab, white 70%, transparent);
+}
+
+.fc-toolbar button.is-active {
+    color: var(--primary-700);
+    background: #fff;
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--gray-950) 14%, transparent);
+}
+
+.dark .fc-toolbar button {
+    color: var(--gray-300);
+}
+
+.dark .fc-toolbar button:hover:not(.is-active) {
+    color: #fff;
+    background: color-mix(in oklab, white 8%, transparent);
+}
+
+.dark .fc-toolbar button.is-active {
+    color: var(--primary-400);
+    background: color-mix(in oklab, white 10%, transparent);
+    box-shadow: none;
+}
+
+.fc-panel button.fc-primary {
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.85rem;
+    color: var(--primary-950);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    background: var(--primary-400);
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--primary-950) 20%, transparent);
+}
+
+.fc-panel button.fc-primary:hover {
+    background: var(--primary-300);
+}
+
+.dark .fc-panel button.fc-primary {
+    color: #fff;
+    background: var(--primary-700);
+    box-shadow: none;
+}
+
+.dark .fc-panel button.fc-primary:hover {
+    background: var(--primary-800);
+}
+
+.fc-panel button.fc-primary:focus-visible,
+.fc-toolbar button:focus-visible,
+.fc-panel a:focus-visible,
+.fc-search > input:focus-visible,
+.fc-assistant > input:focus-visible,
+.fc-composer > label input:focus-visible,
+.fc-composer > label select:focus-visible,
+.fc-activity-form > input:focus-visible,
+.fc-activity-form > select:focus-visible,
+.fc-activity-form > textarea:focus-visible,
+.fc-edit textarea:focus-visible {
+    outline: 2px solid var(--primary-600);
+    outline-offset: 2px;
+}
+
+.dark .fc-panel button.fc-primary:focus-visible,
+.dark .fc-toolbar button:focus-visible,
+.dark .fc-panel a:focus-visible,
+.dark .fc-search > input:focus-visible,
+.dark .fc-assistant > input:focus-visible,
+.dark .fc-composer > label input:focus-visible,
+.dark .fc-composer > label select:focus-visible,
+.dark .fc-activity-form > input:focus-visible,
+.dark .fc-activity-form > select:focus-visible,
+.dark .fc-activity-form > textarea:focus-visible,
+.dark .fc-edit textarea:focus-visible {
+    outline-color: var(--primary-400);
+}
+
+.fc-search,
+.fc-assistant,
+.fc-composer,
+.fc-activity-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.fc-search > input,
+.fc-assistant > input,
+.fc-composer > label input,
+.fc-composer > label select,
+.fc-activity-form > input,
+.fc-activity-form > select,
+.fc-activity-form > textarea,
+.fc-edit textarea {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.7rem;
+    color: var(--gray-950);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    background: #fff;
+    box-shadow:
+        0 1px 2px color-mix(in oklab, var(--gray-950) 4%, transparent),
+        0 0 0 1px color-mix(in oklab, var(--gray-950) 12%, transparent);
+    outline: none;
+}
+
+.fc-search > input::placeholder,
+.fc-assistant > input::placeholder,
+.fc-composer > label input::placeholder,
+.fc-activity-form > input::placeholder,
+.fc-activity-form > textarea::placeholder,
+.fc-edit textarea::placeholder {
+    color: var(--gray-400);
+}
+
+.dark .fc-search > input,
+.dark .fc-assistant > input,
+.dark .fc-composer > label input,
+.dark .fc-composer > label select,
+.dark .fc-activity-form > input,
+.dark .fc-activity-form > select,
+.dark .fc-activity-form > textarea,
+.dark .fc-edit textarea {
+    color: #fff;
+    background: color-mix(in oklab, white 5%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, white 16%, transparent);
+}
+
+.dark .fc-search > input::placeholder,
+.dark .fc-assistant > input::placeholder,
+.dark .fc-composer > label input::placeholder,
+.dark .fc-activity-form > input::placeholder,
+.dark .fc-activity-form > textarea::placeholder,
+.dark .fc-edit textarea::placeholder {
+    color: var(--gray-500);
+}
+
+.fc-search > input:focus,
+.fc-assistant > input:focus,
+.fc-composer > label input:focus,
+.fc-composer > label select:focus,
+.fc-activity-form > input:focus,
+.fc-activity-form > select:focus,
+.fc-activity-form > textarea:focus,
+.fc-edit textarea:focus {
+    box-shadow: 0 0 0 2px var(--primary-600);
+}
+
+.dark .fc-search > input:focus,
+.dark .fc-assistant > input:focus,
+.dark .fc-composer > label input:focus,
+.dark .fc-composer > label select:focus,
+.dark .fc-activity-form > input:focus,
+.dark .fc-activity-form > select:focus,
+.dark .fc-activity-form > textarea:focus,
+.dark .fc-edit textarea:focus {
+    box-shadow: 0 0 0 2px var(--primary-500);
+}
+
+.fc-search > button {
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    color: var(--gray-700);
+    font-size: 0.8125rem;
+    text-align: start;
+    background: var(--gray-50);
+}
+
+.fc-search > button:hover {
+    color: var(--primary-800);
+    background: color-mix(in oklab, var(--primary-500) 12%, var(--gray-50));
+}
+
+.dark .fc-search > button {
+    color: var(--gray-200);
+    background: color-mix(in oklab, white 5%, transparent);
+}
+
+.dark .fc-search > button:hover {
+    color: var(--primary-200);
+    background: color-mix(in oklab, var(--primary-400) 16%, transparent);
+}
+
+.fc-search mark {
+    border-radius: 0.2rem;
+    padding: 0 0.15em;
+    color: inherit;
+    background: color-mix(in oklab, var(--primary-400) 45%, white);
+}
+
+.dark .fc-search mark {
+    background: color-mix(in oklab, var(--primary-400) 32%, transparent);
+}
+
+.fc-assistant,
+.fc-composer,
+.fc-activity-form {
+    padding: 0.75rem;
+    background: var(--gray-50);
+    border: 1px solid color-mix(in oklab, var(--gray-950) 8%, transparent);
+    border-radius: 0.75rem;
+}
+
+.dark .fc-assistant,
+.dark .fc-composer,
+.dark .fc-activity-form {
+    background: color-mix(in oklab, white 4%, transparent);
+    border-color: color-mix(in oklab, white 10%, transparent);
+}
+
+.fc-assistant {
+    flex-flow: row wrap;
+    align-items: center;
+}
+
+.fc-assistant > input {
+    flex: 1 1 8rem;
+}
+
+.fc-assistant > p {
+    flex: 1 1 100%;
+    margin: 0;
+    color: var(--gray-700);
+}
+
+.dark .fc-assistant > p {
+    color: var(--gray-200);
+}
+
+.fc-assistant button:not(.fc-primary),
+.fc-composer-actions button:not(.fc-primary),
+.fc-activity-actions button:not(.fc-primary) {
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.45rem 0.7rem;
+    color: var(--gray-700);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    background: #fff;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--gray-950) 12%, transparent);
+}
+
+.fc-assistant button:not(.fc-primary):hover,
+.fc-composer-actions button:not(.fc-primary):hover,
+.fc-activity-actions button:not(.fc-primary):hover {
+    background: var(--gray-100);
+}
+
+.dark .fc-assistant button:not(.fc-primary),
+.dark .fc-composer-actions button:not(.fc-primary),
+.dark .fc-activity-actions button:not(.fc-primary) {
+    color: #fff;
+    background: transparent;
+    box-shadow: 0 0 0 1px color-mix(in oklab, white 16%, transparent);
+}
+
+.dark .fc-assistant button:not(.fc-primary):hover,
+.dark .fc-composer-actions button:not(.fc-primary):hover,
+.dark .fc-activity-actions button:not(.fc-primary):hover {
+    background: color-mix(in oklab, white 8%, transparent);
+}
+
+.fc-composer.is-note {
+    background: color-mix(in oklab, var(--gray-200) 58%, white);
+    border-style: dashed;
+    border-color: var(--gray-400);
+}
+
+.fc-composer.is-note::before {
+    content: "Internal note";
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.dark .fc-composer.is-note {
+    background: color-mix(in oklab, white 7%, transparent);
+    border-color: var(--gray-500);
+}
+
+.dark .fc-composer.is-note::before {
+    color: var(--gray-400);
+}
+
+.fc-composer > label {
+    display: grid;
+    gap: 0.28rem;
+    color: var(--gray-600);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.dark .fc-composer > label {
+    color: var(--gray-300);
+}
+
+.fc-recipients {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.fc-recipients > span {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.fc-recipients button {
+    border: 0;
+    border-radius: 999px;
+    padding: 0.15rem 0.55rem;
+    color: var(--primary-800);
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: color-mix(in oklab, var(--primary-500) 14%, white);
+}
+
+.fc-recipients button:hover {
+    background: color-mix(in oklab, var(--primary-500) 24%, white);
+}
+
+.dark .fc-recipients > span {
+    color: var(--gray-400);
+}
+
+.dark .fc-recipients button {
+    color: var(--primary-200);
+    background: color-mix(in oklab, var(--primary-400) 18%, transparent);
+}
+
+.fc-drop {
+    display: grid;
+    gap: 0.35rem;
+    justify-items: center;
+    padding: 0.7rem;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    text-align: center;
+    background: color-mix(in oklab, white 65%, transparent);
+    border: 1px dashed color-mix(in oklab, var(--gray-400) 85%, transparent);
+    border-radius: 0.65rem;
+}
+
+.fc-drop:hover {
+    color: var(--primary-800);
+    background: color-mix(in oklab, var(--primary-500) 8%, white);
+    border-color: var(--primary-500);
+}
+
+.fc-drop input[type="file"] {
+    max-width: 100%;
+    color: var(--gray-600);
+    font-size: 0.75rem;
+}
+
+.dark .fc-drop {
+    color: var(--gray-400);
+    background: transparent;
+    border-color: color-mix(in oklab, white 16%, transparent);
+}
+
+.dark .fc-drop:hover {
+    color: var(--primary-300);
+    background: color-mix(in oklab, var(--primary-400) 10%, transparent);
+    border-color: var(--primary-400);
+}
+
+.dark .fc-drop input[type="file"] {
+    color: var(--gray-300);
+}
+
+.fc-composer-actions,
+.fc-activity-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
     align-items: center;
-}
-
-.fc-toolbar button.is-active {
-    font-weight: 700;
-}
-
-.fc-thread {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.fc-thread li {
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
-}
-
-.fc-thread li.is-jump {
-    outline: 2px solid currentColor;
+    justify-content: flex-end;
 }
 
 .fc-warning {
-    color: #b45309;
+    margin: 0;
+    color: var(--warning-700);
+    font-size: 0.8125rem;
+    font-weight: 600;
 }
 
-.fc-activity.is-overdue { color: #b91c1c; }
-.fc-activity.is-today { color: #a16207; }
-.fc-activity.is-planned { color: #15803d; }
+.fc-warning.is-failed {
+    color: var(--danger-700);
+}
+
+.dark .fc-warning {
+    color: var(--warning-400);
+}
+
+.dark .fc-warning.is-failed {
+    color: var(--danger-400);
+}
+
+.fc-activity-form > textarea,
+.fc-edit textarea {
+    min-height: 4.5rem;
+    resize: vertical;
+}
+
+.fc-activities,
+.fc-followers,
+.fc-files,
+.fc-pinned {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.fc-activities:has(.fc-activity)::before,
+.fc-followers:has(> div)::before,
+.fc-files > h3 {
+    margin: 0;
+    color: var(--gray-500);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fc-activities:has(.fc-activity)::before {
+    content: "Activities";
+}
+
+.fc-followers:has(> div)::before {
+    content: "Followers";
+}
+
+.dark .fc-activities:has(.fc-activity)::before,
+.dark .fc-followers:has(> div)::before,
+.dark .fc-files > h3 {
+    color: var(--gray-400);
+}
+
+.fc-activity,
+.fc-followers > div,
+.fc-files > div {
+    border-radius: 0.65rem;
+    background: var(--gray-50);
+}
+
+.dark .fc-activity,
+.dark .fc-followers > div,
+.dark .fc-files > div {
+    background: color-mix(in oklab, white 5%, transparent);
+}
+
+.fc-activity {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.45rem;
+    align-items: center;
+    padding: 0.55rem 0.65rem 0.55rem 0.85rem;
+    box-shadow: inset 3px 0 0 var(--gray-300);
+}
+
+.fc-activity > strong {
+    font-weight: 600;
+}
+
+.fc-activity > span {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+}
+
+.fc-activity.is-overdue {
+    box-shadow: inset 3px 0 0 var(--danger-500);
+}
+
+.fc-activity.is-today {
+    box-shadow: inset 3px 0 0 var(--warning-500);
+}
+
+.fc-activity.is-planned {
+    box-shadow: inset 3px 0 0 var(--success-500);
+}
+
+.fc-activity.is-overdue > span {
+    color: var(--danger-700);
+}
+
+.fc-activity.is-today > span {
+    color: var(--warning-700);
+}
+
+.fc-activity.is-planned > span {
+    color: var(--success-700);
+}
+
+.dark .fc-activity {
+    box-shadow: inset 3px 0 0 var(--gray-600);
+}
+
+.dark .fc-activity.is-overdue {
+    box-shadow: inset 3px 0 0 var(--danger-400);
+}
+
+.dark .fc-activity.is-today {
+    box-shadow: inset 3px 0 0 var(--warning-400);
+}
+
+.dark .fc-activity.is-planned {
+    box-shadow: inset 3px 0 0 var(--success-400);
+}
+
+.dark .fc-activity > span,
+.dark .fc-activity.is-overdue > span,
+.dark .fc-activity.is-today > span,
+.dark .fc-activity.is-planned > span {
+    color: var(--gray-400);
+}
+
+.dark .fc-activity.is-overdue > span {
+    color: var(--danger-400);
+}
+
+.dark .fc-activity.is-today > span {
+    color: var(--warning-400);
+}
+
+.dark .fc-activity.is-planned > span {
+    color: var(--success-400);
+}
+
+.fc-activity button,
+.fc-followers button,
+.fc-preview button {
+    border: 0;
+    border-radius: 0.4rem;
+    padding: 0.15rem 0.4rem;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: transparent;
+}
+
+.fc-activity button:hover,
+.fc-followers button:hover,
+.fc-preview button:hover {
+    color: var(--primary-700);
+    background: color-mix(in oklab, var(--primary-500) 12%, transparent);
+}
+
+.fc-activity button:first-of-type {
+    color: var(--primary-700);
+}
+
+.fc-activity button:last-child,
+.fc-followers button {
+    color: var(--danger-700);
+}
+
+.fc-activity button:last-child:hover,
+.fc-followers button:hover {
+    color: var(--danger-700);
+    background: color-mix(in oklab, var(--danger-500) 12%, transparent);
+}
+
+.dark .fc-activity button,
+.dark .fc-followers button,
+.dark .fc-preview button {
+    color: var(--gray-400);
+}
+
+.dark .fc-activity button:hover,
+.dark .fc-preview button:hover {
+    color: var(--primary-300);
+    background: color-mix(in oklab, var(--primary-400) 16%, transparent);
+}
+
+.dark .fc-activity button:first-of-type {
+    color: var(--primary-400);
+}
+
+.dark .fc-activity button:last-child,
+.dark .fc-followers button {
+    color: var(--danger-400);
+}
+
+.dark .fc-activity button:last-child:hover,
+.dark .fc-followers button:hover {
+    color: var(--danger-300);
+    background: color-mix(in oklab, var(--danger-400) 16%, transparent);
+}
+
+.fc-followers > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.55rem;
+    align-items: center;
+    padding: 0.5rem 0.65rem;
+}
+
+.fc-followers > div > span {
+    flex: 1 1 100%;
+    font-weight: 600;
+}
+
+.fc-followers label {
+    display: inline-flex;
+    gap: 0.3rem;
+    align-items: center;
+    color: var(--gray-600);
+    font-size: 0.75rem;
+}
+
+.dark .fc-followers label {
+    color: var(--gray-300);
+}
+
+.fc-files > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.65rem;
+    align-items: baseline;
+    padding: 0.45rem 0.65rem;
+}
+
+.fc-files em {
+    color: var(--primary-700);
+    font-size: 0.6875rem;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.dark .fc-files em {
+    color: var(--primary-400);
+}
+
+.fc-panel a {
+    color: var(--primary-700);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.fc-panel a:hover {
+    text-decoration: underline;
+}
+
+.dark .fc-panel a {
+    color: var(--primary-400);
+}
+
+.fc-pinned button {
+    border: 0;
+    border-radius: 0.55rem;
+    padding: 0.45rem 0.65rem;
+    color: var(--primary-800);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: start;
+    background: color-mix(in oklab, var(--primary-500) 12%, white);
+}
+
+.fc-pinned button:hover {
+    background: color-mix(in oklab, var(--primary-500) 20%, white);
+}
+
+.dark .fc-pinned button {
+    color: var(--primary-200);
+    background: color-mix(in oklab, var(--primary-400) 16%, transparent);
+}
+
+.dark .fc-pinned button:hover {
+    background: color-mix(in oklab, var(--primary-400) 24%, transparent);
+}
+
+.fc-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    min-width: 0;
+    margin-top: 0.1rem;
+    margin-bottom: 0;
+    padding: 0.85rem 0 0;
+    list-style: none;
+    border-top: 1px solid color-mix(in oklab, var(--gray-950) 8%, transparent);
+}
+
+.dark .fc-thread {
+    border-top-color: color-mix(in oklab, white 10%, transparent);
+}
+
+.fc-message {
+    min-width: 0;
+    padding: 0.7rem 0.75rem;
+    background: var(--gray-50);
+    border-radius: 0.7rem;
+}
+
+.dark .fc-message {
+    background: color-mix(in oklab, white 5%, transparent);
+}
+
+.fc-message.is-note {
+    background: color-mix(in oklab, var(--gray-200) 62%, white);
+    box-shadow: inset 3px 0 0 var(--gray-400);
+}
+
+.dark .fc-message.is-note {
+    background: color-mix(in oklab, white 8%, transparent);
+    box-shadow: inset 3px 0 0 var(--gray-500);
+}
+
+.fc-message.is-jump,
+.fc-event.is-jump {
+    animation: fc-jump-tint 2.4s ease;
+}
+
+.dark .fc-message.is-jump,
+.dark .fc-event.is-jump {
+    animation-name: fc-jump-tint-dark;
+}
+
+@keyframes fc-jump-tint {
+    0%, 40% {
+        background-color: color-mix(in oklab, var(--primary-400) 34%, white);
+        box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary-500) 55%, transparent);
+    }
+}
+
+@keyframes fc-jump-tint-dark {
+    0%, 40% {
+        background-color: color-mix(in oklab, var(--primary-400) 28%, transparent);
+        box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary-400) 70%, transparent);
+    }
+}
+
+.fc-older-wrap {
+    list-style: none;
+}
+
+.fc-older {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    appearance: none;
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.4rem 0.65rem;
+    color: var(--gray-500);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    background: color-mix(in oklab, var(--gray-500) 8%, transparent);
+    cursor: pointer;
+}
+
+.fc-older:hover {
+    color: var(--primary-700);
+    background: color-mix(in oklab, var(--primary-500) 12%, transparent);
+}
+
+.dark .fc-older {
+    color: var(--gray-400);
+    background: color-mix(in oklab, white 6%, transparent);
+}
+
+.dark .fc-older:hover {
+    color: var(--primary-300);
+    background: color-mix(in oklab, var(--primary-400) 16%, transparent);
+}
+
+.fc-message-meta {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.45rem;
+    align-items: baseline;
+    margin-bottom: 0.3rem;
+}
+
+.fc-message-meta strong {
+    font-weight: 600;
+}
+
+.fc-message-meta time,
+.fc-message-meta em {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+    font-style: normal;
+}
+
+.dark .fc-message-meta time,
+.dark .fc-message-meta em {
+    color: var(--gray-400);
+}
+
+.fc-note-label {
+    margin-inline-start: auto;
+    border-radius: 999px;
+    padding: 0.08rem 0.45rem;
+    color: var(--gray-600);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: color-mix(in oklab, var(--gray-500) 16%, white);
+}
+
+.dark .fc-note-label {
+    color: var(--gray-300);
+    background: color-mix(in oklab, white 10%, transparent);
+}
+
+.fc-body {
+    color: var(--gray-700);
+    overflow-wrap: anywhere;
+}
+
+.dark .fc-body {
+    color: var(--gray-200);
+}
+
+.fc-body :where(p, ul, ol) {
+    margin: 0.25rem 0;
+}
+
+.fc-body :where(p:first-child, ul:first-child, ol:first-child) {
+    margin-top: 0;
+}
+
+.fc-body :where(p:last-child, ul:last-child, ol:last-child) {
+    margin-bottom: 0;
+}
+
+.fc-body :where(ul, ol) {
+    padding-inline-start: 1.1rem;
+}
 
 .fc-body blockquote {
-    margin: 0.25rem 0;
-    padding-left: 0.5rem;
-    border-left: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+    margin: 0.35rem 0;
+    padding-left: 0.6rem;
+    color: var(--gray-600);
+    border-left: 2px solid color-mix(in oklab, var(--primary-500) 55%, var(--gray-300));
 }
 
-.fc-search mark {
-    background: #fde68a;
+.dark .fc-body blockquote {
+    color: var(--gray-300);
+    border-left-color: color-mix(in oklab, var(--primary-400) 70%, transparent);
+}
+
+.fc-body :where(img, video) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+}
+
+.fc-body :where(pre, code) {
+    white-space: pre-wrap;
+}
+
+.fc-body [data-type="mention"] {
+    border-radius: 0.3rem;
+    padding: 0 0.2rem;
+    color: var(--primary-800);
+    font-weight: 600;
+    background: color-mix(in oklab, var(--primary-500) 14%, white);
+}
+
+.dark .fc-body [data-type="mention"] {
+    color: var(--primary-200);
+    background: color-mix(in oklab, var(--primary-400) 18%, transparent);
+}
+
+.fc-event {
+    position: relative;
+    min-width: 0;
+    padding: 0.05rem 0.1rem 0.1rem 1.05rem;
+    color: var(--gray-700);
+    background: transparent;
+}
+
+.fc-event::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0.42rem;
+    left: 0.12rem;
+    width: 0.48rem;
+    height: 0.48rem;
+    background: var(--gray-400);
+    border-radius: 999px;
+    box-shadow: 0 0 0 3px #fff;
+}
+
+.fc-event::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: 1rem;
+    bottom: 0;
+    left: calc(0.12rem + 0.24rem);
+    width: 1px;
+    background: color-mix(in oklab, var(--gray-400) 70%, transparent);
+    transform: translateX(-50%);
+}
+
+.fc-event:has(+ .fc-event)::after {
+    bottom: calc(-0.7rem - 0.55rem);
+}
+
+.dark .fc-event {
+    color: var(--gray-200);
+}
+
+.dark .fc-event::before {
+    background: var(--gray-500);
+    box-shadow: 0 0 0 3px var(--gray-900);
+}
+
+.dark .fc-event::after {
+    background: color-mix(in oklab, var(--gray-500) 75%, transparent);
+}
+
+.fc-event.is-done::before {
+    background: var(--success-500);
+}
+
+.fc-event.is-planned::before,
+.fc-event.is-today::before {
+    background: var(--warning-500);
+}
+
+.fc-event.is-overdue::before {
+    background: var(--danger-500);
+}
+
+.dark .fc-event.is-done::before {
+    background: var(--success-400);
+}
+
+.dark .fc-event.is-planned::before,
+.dark .fc-event.is-today::before {
+    background: var(--warning-400);
+}
+
+.dark .fc-event.is-overdue::before {
+    background: var(--danger-400);
+}
+
+.fc-event p {
+    margin: 0;
+}
+
+.fc-event-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+}
+
+.fc-event-verb {
+    margin: 0;
+    min-width: 0;
+    color: var(--gray-800);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.fc-event-line .fc-event-verb {
+    flex: 1 1 auto;
+}
+
+.fc-event > .fc-event-verb {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.dark .fc-event-verb {
+    color: var(--gray-100);
+}
+
+.fc-event-summary,
+.fc-event-note,
+.fc-event-original-note {
+    margin-top: 0.15rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.fc-event-summary {
+    color: var(--gray-700);
+}
+
+.fc-event-note,
+.fc-event-original-note {
+    color: var(--gray-500);
+}
+
+.fc-event-original-note-label {
+    display: block;
+    font-weight: 600;
+    color: var(--gray-600);
+}
+
+.fc-event-note-body > :first-child {
+    margin-top: 0;
+}
+
+.fc-event-note-body > :last-child {
+    margin-bottom: 0;
+}
+
+.fc-event-note-body p {
+    margin: 0.15rem 0 0;
+}
+
+.dark .fc-event-summary {
+    color: var(--gray-200);
+}
+
+.dark .fc-event-note,
+.dark .fc-event-original-note {
+    color: var(--gray-400);
+}
+
+.dark .fc-event-original-note-label {
+    color: var(--gray-300);
+}
+
+.fc-state {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    padding: 0.05rem 0.45rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.45;
+    text-transform: uppercase;
+}
+
+.fc-state.is-done {
+    color: var(--success-700);
+    background: color-mix(in oklab, var(--success-500) 16%, white);
+}
+
+.fc-state.is-planned,
+.fc-state.is-today {
+    color: var(--warning-700);
+    background: color-mix(in oklab, var(--warning-500) 18%, white);
+}
+
+.fc-state.is-overdue {
+    color: var(--danger-700);
+    background: color-mix(in oklab, var(--danger-500) 14%, white);
+}
+
+.fc-state.is-cancelled {
+    color: var(--gray-600);
+    background: color-mix(in oklab, var(--gray-500) 14%, white);
+}
+
+.dark .fc-state.is-done {
+    color: var(--success-400);
+    background: color-mix(in oklab, var(--success-400) 18%, transparent);
+}
+
+.dark .fc-state.is-planned,
+.dark .fc-state.is-today {
+    color: var(--warning-400);
+    background: color-mix(in oklab, var(--warning-400) 18%, transparent);
+}
+
+.dark .fc-state.is-overdue {
+    color: var(--danger-400);
+    background: color-mix(in oklab, var(--danger-400) 16%, transparent);
+}
+
+.dark .fc-state.is-cancelled {
+    color: var(--gray-300);
+    background: color-mix(in oklab, white 8%, transparent);
+}
+
+.fc-changes {
+    display: grid;
+    gap: 0.45rem;
+    min-width: 0;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fc-change {
+    min-width: 0;
+}
+
+.fc-change.is-long {
+    display: grid;
+    gap: 0.12rem;
+}
+
+.fc-change-field {
+    display: block;
+    color: var(--gray-600);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.dark .fc-change-field {
+    color: var(--gray-300);
+}
+
+.fc-change-pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.35rem;
+    align-items: baseline;
+    min-width: 0;
+    font-size: 0.8125rem;
+}
+
+.fc-change-old,
+.fc-change-new {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.fc-change-old {
+    color: var(--gray-500);
+}
+
+.fc-change-new {
+    color: var(--gray-800);
+    font-weight: 500;
+}
+
+.fc-change-arrow {
+    color: var(--gray-400);
+    font-size: 0.75rem;
+}
+
+.dark .fc-change-old,
+.dark .fc-change-arrow {
+    color: var(--gray-400);
+}
+
+.dark .fc-change-new {
+    color: var(--gray-100);
+}
+
+.fc-clamp {
+    display: -webkit-box;
+    overflow: hidden;
+    line-height: 1.45;
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+
+.fc-change.is-long .fc-change-old,
+.fc-change.is-long .fc-change-new,
+.fc-event-note.fc-clamp,
+.fc-event-summary.fc-clamp {
+    cursor: help;
+}
+
+.fc-preview {
+    display: grid;
+    gap: 0.2rem;
+    margin-top: 0.5rem;
+    padding: 0.55rem 0.65rem;
+    background: #fff;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 8%, transparent);
+    border-radius: 0.6rem;
+}
+
+.fc-preview p {
+    margin: 0;
+    color: var(--gray-600);
+    font-size: 0.8125rem;
+}
+
+.dark .fc-preview {
+    background: color-mix(in oklab, white 4%, transparent);
+    border-color: color-mix(in oklab, white 10%, transparent);
+}
+
+.dark .fc-preview p {
+    color: var(--gray-300);
+}
+
+.fc-msg-more {
+    display: none;
+    box-sizing: border-box;
+    margin-inline-start: auto;
+    appearance: none;
+    border: 0;
+    border-radius: 0.4rem;
+    width: 1.65rem;
+    height: 1.65rem;
+    padding: 0;
+    color: var(--gray-500);
+    background: transparent;
+    cursor: pointer;
+    place-items: center;
+}
+
+.fc-msg-more:hover,
+.fc-message.is-actions-open .fc-msg-more,
+.fc-event.is-actions-open .fc-msg-more {
+    color: var(--gray-800);
+    background: var(--gray-100);
+}
+
+.dark .fc-msg-more {
+    color: var(--gray-400);
+}
+
+.dark .fc-msg-more:hover,
+.dark .fc-message.is-actions-open .fc-msg-more,
+.dark .fc-event.is-actions-open .fc-msg-more {
+    color: #fff;
+    background: color-mix(in oklab, white 10%, transparent);
+}
+
+.fc-msg-actions,
+.fc-message-actions {
+    position: absolute;
+    top: -0.35rem;
+    right: 0;
+    z-index: 6;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+    align-items: center;
+    margin: 0;
+    padding: 0.15rem;
+    background: #fff;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 10%, transparent);
+    border-radius: 0.55rem;
+    box-shadow: 0 4px 14px color-mix(in oklab, var(--gray-950) 12%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-0.1rem);
+    transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.dark .fc-msg-actions,
+.dark .fc-message-actions {
+    background: var(--gray-900);
+    border-color: color-mix(in oklab, white 14%, transparent);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.fc-message:hover .fc-msg-actions,
+.fc-event:hover .fc-msg-actions,
+.fc-message:focus-within .fc-msg-actions,
+.fc-event:focus-within .fc-msg-actions,
+.fc-message.is-actions-open .fc-msg-actions,
+.fc-event.is-actions-open .fc-msg-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+}
+
+.fc-msg-action.is-starred {
+    color: #ca8a04;
+}
+
+.fc-msg-action.is-starred:hover {
+    color: #a16207;
+    background: color-mix(in oklab, #eab308 18%, transparent);
+}
+
+.dark .fc-msg-action.is-starred {
+    color: #facc15;
+}
+
+.dark .fc-msg-action.is-starred:hover {
+    color: #fde047;
+    background: color-mix(in oklab, #eab308 22%, transparent);
+}
+
+.fc-emoji-picker {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+}
+
+.fc-msg-action {
+    box-sizing: border-box;
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0;
+    appearance: none;
+    border: 0;
+    border-radius: 0.4rem;
+    padding: 0;
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+    line-height: 1;
+    background: transparent;
+    cursor: pointer;
+}
+
+.fc-msg-action:hover {
+    color: var(--gray-900);
+    background: color-mix(in oklab, var(--gray-500) 12%, transparent);
+}
+
+.fc-msg-action.is-danger:hover {
+    color: var(--danger-700);
+    background: color-mix(in oklab, var(--danger-500) 12%, transparent);
+}
+
+.dark .fc-msg-action {
+    color: var(--gray-300);
+}
+
+.dark .fc-msg-action:hover {
+    color: #fff;
+    background: color-mix(in oklab, white 10%, transparent);
+}
+
+.dark .fc-msg-action.is-danger:hover {
+    color: var(--danger-300);
+    background: color-mix(in oklab, var(--danger-400) 16%, transparent);
+}
+
+.fc-msg-action .fc-icon {
+    display: block;
+    width: 0.9375rem;
+    height: 0.9375rem;
+}
+
+.fc-msg-reactions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    align-items: center;
+    margin-top: 0.4rem;
+}
+
+.fc-msg-reaction {
+    box-sizing: border-box;
+    display: inline-flex;
+    gap: 0.25rem;
+    align-items: center;
+    margin: 0;
+    appearance: none;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 8%, transparent);
+    border-radius: 999px;
+    padding: 0.1rem 0.45rem;
+    color: var(--gray-600);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.35;
+    background: color-mix(in oklab, var(--gray-500) 6%, transparent);
+    cursor: pointer;
+}
+
+.fc-msg-reaction:hover {
+    color: var(--gray-900);
+    background: color-mix(in oklab, var(--gray-500) 12%, transparent);
+}
+
+.dark .fc-msg-reaction {
+    color: var(--gray-300);
+    background: color-mix(in oklab, white 6%, transparent);
+    border-color: color-mix(in oklab, white 12%, transparent);
+}
+
+.dark .fc-msg-reaction:hover {
+    color: #fff;
+    background: color-mix(in oklab, white 10%, transparent);
+}
+
+@media (hover: none) {
+    .fc-msg-more {
+        display: inline-grid;
+    }
+
+    .fc-message:hover .fc-msg-actions,
+    .fc-event:hover .fc-msg-actions {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-0.1rem);
+    }
+
+    .fc-message:focus-within .fc-msg-actions,
+    .fc-event:focus-within .fc-msg-actions,
+    .fc-message.is-actions-open .fc-msg-actions,
+    .fc-event.is-actions-open .fc-msg-actions {
+        opacity: 1;
+        pointer-events: auto;
+        transform: none;
+    }
+}
+
+.fc-edit {
+    display: grid;
+    gap: 0.45rem;
+    justify-items: start;
+    margin-top: 0.55rem;
+}
+
+.fc-activity-hook {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    color: var(--gray-600);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.fc-activity-hook:hover {
+    color: var(--primary-700);
+}
+
+.fc-activity-hook span {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.3rem;
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+    background: var(--danger-700);
+    border-radius: 999px;
+}
+
+.dark .fc-activity-hook {
+    color: var(--gray-300);
+}
+
+.dark .fc-activity-hook:hover {
+    color: var(--primary-400);
+}
+
+.fc-file-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: stretch;
+    margin: 0;
+    padding: 0;
+}
+
+.fc-files > .fc-file-grid,
+.dark .fc-files > .fc-file-grid {
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+}
+
+.fc-message .fc-file-grid {
+    margin-top: 0.55rem;
+}
+
+.fc-file {
+    width: 8.75rem;
+    max-width: 100%;
+}
+
+.fc-file-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    appearance: none;
+    color: var(--gray-950);
+    font: inherit;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    background: #fff;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 12%, transparent);
+    border-radius: 0.35rem;
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--gray-950) 6%, transparent);
+}
+
+button.fc-file-card {
+    font: inherit;
+}
+
+.fc-panel a.fc-file-card,
+.fc-panel a.fc-file-card:hover,
+.fc-panel button.fc-file-card {
+    color: var(--gray-950);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.fc-file-card:hover {
+    border-color: var(--primary-500);
+}
+
+.fc-file-card:focus-visible {
+    outline: 2px solid var(--primary-600);
+    outline-offset: 2px;
+}
+
+.dark .fc-file-card,
+.dark .fc-panel a.fc-file-card,
+.dark .fc-panel a.fc-file-card:hover,
+.dark .fc-panel button.fc-file-card {
+    color: #fff;
+    background: color-mix(in oklab, white 4%, transparent);
+    border-color: color-mix(in oklab, white 12%, transparent);
+    box-shadow: none;
+}
+
+.dark .fc-file-card:hover {
+    border-color: var(--primary-400);
+}
+
+.fc-file-media {
+    display: block;
+    width: 100%;
+    background: var(--gray-100);
+}
+
+.dark .fc-file-media {
+    background: color-mix(in oklab, white 6%, transparent);
+}
+
+.fc-file-thumb {
+    display: block;
+    width: 100%;
+    height: 7.25rem;
+    object-fit: cover;
+    background: var(--gray-100);
+}
+
+.dark .fc-file-thumb {
+    background: color-mix(in oklab, white 6%, transparent);
+}
+
+.fc-file-pdf-thumb {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 7.25rem;
+    overflow: hidden;
+    background: #fff;
+}
+
+.fc-file-pdf-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.fc-file-pdf-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 250%;
+    height: 250%;
+    border: 0;
+    pointer-events: none;
+    transform: scale(0.4);
+    transform-origin: top left;
+    background: #fff;
+}
+
+.fc-file-sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.35rem;
+    height: 7.25rem;
+    padding: 0.75rem 0.7rem 1.45rem;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 12%, transparent);
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.fc-file-sheet::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    border-width: 0 0.75rem 0.75rem 0;
+    border-style: solid;
+    border-color: transparent var(--gray-200) transparent transparent;
+}
+
+.fc-file-sheet-line {
+    display: block;
+    height: 0.28rem;
+    border-radius: 999px;
+    background: var(--gray-200);
+}
+
+.fc-file-sheet-line.is-short {
+    width: 62%;
+}
+
+.fc-file-kind {
+    position: absolute;
+    right: 0.4rem;
+    bottom: 0.35rem;
+    color: var(--primary-700);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.dark .fc-file-sheet {
+    background: color-mix(in oklab, white 8%, var(--gray-900));
+    border-color: color-mix(in oklab, white 12%, transparent);
+    box-shadow: none;
+}
+
+.dark .fc-file-sheet::before {
+    border-right-color: var(--gray-600);
+}
+
+.dark .fc-file-sheet-line {
+    background: var(--gray-600);
+}
+
+.dark .fc-file-kind {
+    color: var(--primary-300);
+}
+
+.fc-file-icon {
+    display: grid;
+    place-items: center;
+    height: 7.25rem;
+    color: var(--primary-700);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: color-mix(in oklab, var(--primary-500) 12%, white);
+    border: 0;
+    border-radius: 0;
+}
+
+.dark .fc-file-icon {
+    color: var(--primary-300);
+    background: color-mix(in oklab, var(--primary-400) 16%, transparent);
+}
+
+.fc-file-meta {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+    min-width: 0;
+    padding: 0.35rem 0.45rem;
+    background: color-mix(in oklab, var(--gray-100) 88%, white);
+    border-top: 1px solid color-mix(in oklab, var(--gray-950) 8%, transparent);
+}
+
+.dark .fc-file-meta {
+    background: color-mix(in oklab, white 6%, transparent);
+    border-top-color: color-mix(in oklab, white 10%, transparent);
+}
+
+.fc-file-badge {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 0.15rem;
+    color: #fff;
+    font-size: 0.5rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    background: var(--gray-600);
+    border-radius: 0.15rem;
+}
+
+.fc-file-badge.is-pdf {
+    background: transparent;
+    padding: 0;
+    min-width: 0;
+    height: auto;
+}
+
+.fc-file-badge.is-pdf svg {
+    display: block;
+}
+
+.fc-file-badge.is-image {
+    background: #0284c7;
+}
+
+.fc-file-name {
+    display: block;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    color: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fc-file em {
+    flex: 0 0 auto;
+    color: var(--primary-700);
+    font-size: 0.625rem;
+    font-style: normal;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.dark .fc-file em {
+    color: var(--primary-400);
+}
+
+.fc-panel > .fc-file-preview {
+    margin: 0;
+}
+
+.fc-file-preview {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    background: color-mix(in oklab, var(--gray-950) 55%, transparent);
+}
+
+.fc-file-preview-card {
+    display: flex;
+    flex-direction: column;
+    width: min(56rem, 100%);
+    max-height: min(44rem, calc(100dvh - 2.5rem));
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 10%, transparent);
+    border-radius: 0.75rem;
+    box-shadow: 0 16px 40px color-mix(in oklab, var(--gray-950) 28%, transparent);
+}
+
+.dark .fc-file-preview-card {
+    background: var(--gray-900);
+    border-color: color-mix(in oklab, white 12%, transparent);
+    box-shadow: none;
+}
+
+.fc-file-preview-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 0.85rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--gray-950) 8%, transparent);
+}
+
+.dark .fc-file-preview-bar {
+    border-bottom-color: color-mix(in oklab, white 10%, transparent);
+}
+
+.fc-file-preview-name {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fc-file-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-left: auto;
+}
+
+.fc-file-preview-actions button,
+.fc-file-preview-download {
+    box-sizing: border-box;
+    margin: 0;
+    appearance: none;
+    border: 0;
+    border-radius: 0.45rem;
+    padding: 0.3rem 0.6rem;
+    color: var(--gray-700);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    background: var(--gray-100);
+}
+
+.fc-file-preview-actions button:hover,
+.fc-file-preview-download:hover {
+    color: var(--primary-700);
+    background: color-mix(in oklab, var(--primary-500) 14%, white);
+}
+
+.fc-file-preview-actions button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.fc-file-preview-actions button:focus-visible,
+.fc-file-preview-download:focus-visible {
+    outline: 2px solid var(--primary-600);
+    outline-offset: 2px;
+}
+
+.fc-panel a.fc-file-preview-download,
+.fc-panel a.fc-file-preview-download:hover {
+    color: var(--primary-800);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.dark .fc-file-preview-actions button,
+.dark .fc-file-preview-download {
+    color: var(--gray-200);
+    background: color-mix(in oklab, white 8%, transparent);
+}
+
+.dark .fc-file-preview-actions button:hover,
+.dark .fc-file-preview-download:hover,
+.dark .fc-panel a.fc-file-preview-download,
+.dark .fc-panel a.fc-file-preview-download:hover {
+    color: var(--primary-300);
+    background: color-mix(in oklab, var(--primary-400) 18%, transparent);
+}
+
+.fc-file-preview-stage {
+    display: grid;
+    flex: 1 1 auto;
+    place-items: center;
+    min-height: 12rem;
+    padding: 0;
+    overflow: hidden;
+    background: #323639;
+}
+
+.dark .fc-file-preview-stage {
+    background: #1f2123;
+}
+
+.fc-file-preview-image {
+    max-width: 100%;
+    max-height: min(36rem, calc(100dvh - 9rem));
+    object-fit: contain;
+    padding: 1rem;
+}
+
+.fc-file-preview-frame {
+    width: 100%;
+    height: min(36rem, calc(100dvh - 9rem));
+    border: 0;
+    border-radius: 0;
+    background: #323639;
+}
+
+.fc-file-preview-text {
+    width: calc(100% - 2rem);
+    max-height: min(36rem, calc(100dvh - 9rem));
+    margin: 1rem;
+    overflow: auto;
+    padding: 0.85rem 1rem;
+    white-space: pre-wrap;
+    color: var(--gray-950);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    background: #fff;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 8%, transparent);
+    border-radius: 0.5rem;
+}
+
+.dark .fc-file-preview-text {
+    color: var(--gray-100);
+    background: color-mix(in oklab, white 4%, transparent);
+    border-color: color-mix(in oklab, white 10%, transparent);
+}
+
+/*
+ * Odoo-style chatter. Flat panel surface on the theme tokens above.
+ * Mode colors are local: red external, green internal, gold while composing.
+ */
+
+.fc-panel {
+    --fc-external: #d64545;
+    --fc-external-send: #8e3a45;
+    --fc-internal: #2e9b45;
+    --fc-compose: #c6a04a;
+    gap: 0.35rem;
+}
+
+.fc-panel > .fc-toolbar {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0.55rem 0.85rem;
+    /* Rest: transparent over the page; no separator chrome. */
+    background: transparent;
+    border-bottom: none;
+    border-radius: 0;
+    box-shadow: none;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dark .fc-panel > .fc-toolbar {
+    background: transparent;
+}
+
+/*
+ * Affixed state (timeline scrollTop > 0): soft shadow under the toolbar.
+ * Use the Filament page tokens (not a white/gray-900 card) so scrolling
+ * content is covered without looking like a separate panel.
+ */
+.fc-panel > .fc-toolbar.is-affixed {
+    background: var(--gray-50);
+    border-bottom: 1px solid color-mix(in oklab, var(--gray-950) 6%, transparent);
+    box-shadow: 0 2px 6px color-mix(in oklab, var(--gray-950) 8%, transparent);
+}
+
+.dark .fc-panel > .fc-toolbar.is-affixed {
+    background: var(--gray-950);
+    border-bottom-color: color-mix(in oklab, white 8%, transparent);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.fc-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    min-width: 0;
+}
+
+.fc-tools {
+    display: flex;
+    gap: 0.15rem;
+    align-items: center;
+    margin-left: auto;
+}
+
+.fc-toolbar .fc-modes button,
+.fc-toolbar .fc-modes .fi-ac-btn-action,
+.fc-toolbar .fc-modes .fi-btn,
+.fc-tool,
+.fc-icon-button,
+.fc-toolbar .fc-tools .fi-icon-btn,
+.fc-toolbar .fc-tools .fi-ac-icon-btn-action {
+    box-sizing: border-box;
+    margin: 0;
+    appearance: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+.fc-toolbar .fc-modes button,
+.fc-toolbar .fc-modes .fi-ac-btn-action,
+.fc-toolbar .fc-modes .fi-btn {
+    border: 1px solid color-mix(in oklab, var(--gray-950) 16%, transparent);
+    border-radius: 0.35rem;
+    padding: 0.32rem 0.75rem;
+    color: var(--gray-700);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.2;
+    background: #fff;
+    box-shadow: none;
+}
+
+.fc-toolbar .fc-modes .fc-action-mode.is-external,
+.fc-toolbar .fc-modes .fi-btn.fc-action-mode.is-external {
+    color: #fff;
+    background: var(--fc-external);
+    border-color: var(--fc-external);
+}
+
+.fc-toolbar .fc-modes .fc-action-mode.is-internal,
+.fc-toolbar .fc-modes .fi-btn.fc-action-mode.is-internal {
+    color: #fff;
+    background: var(--fc-internal);
+    border-color: var(--fc-internal);
+}
+
+.fc-toolbar .fc-modes .fc-action-mode.is-note,
+.fc-toolbar .fc-modes .fi-btn.fc-action-mode.is-note {
+    color: #fff;
+    background: var(--fc-compose);
+    border-color: var(--fc-compose);
+}
+
+.fc-toolbar .fc-modes button:hover:not(.is-active):not(.is-external):not(.is-internal) {
+    color: var(--gray-950);
+    background: var(--gray-100);
+}
+
+.fc-toolbar .fc-modes button.is-external {
+    color: #fff;
+    background: var(--fc-external);
+    border-color: var(--fc-external);
+}
+
+.fc-toolbar .fc-modes button.is-internal {
+    color: #fff;
+    background: var(--fc-internal);
+    border-color: var(--fc-internal);
+}
+
+.fc-toolbar .fc-modes button.is-active {
+    color: #fff;
+    background: var(--fc-compose);
+    border-color: var(--fc-compose);
+    box-shadow: none;
+}
+
+.fc-toolbar .fc-modes button.is-external:hover {
+    background: #c73838;
+}
+
+.fc-toolbar .fc-modes button.is-internal:hover {
+    background: #26883c;
+}
+
+.fc-toolbar .fc-modes button.is-active:hover {
+    background: #b8923f;
+}
+
+.dark .fc-toolbar .fc-modes button {
+    color: var(--gray-200);
+    background: transparent;
+    border-color: color-mix(in oklab, white 22%, transparent);
+}
+
+.dark .fc-toolbar .fc-modes button:hover:not(.is-active):not(.is-external):not(.is-internal) {
+    color: #fff;
+    background: color-mix(in oklab, white 8%, transparent);
+}
+
+.dark .fc-toolbar .fc-modes button.is-external,
+.dark .fc-toolbar .fc-modes button.is-internal,
+.dark .fc-toolbar .fc-modes button.is-active {
+    color: #fff;
+}
+
+.fc-tool,
+.fc-icon-button {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    color: var(--gray-600);
+    background: transparent;
+    border: 0;
+    border-radius: 0.4rem;
+}
+
+.fc-tool:hover,
+.fc-icon-button:hover,
+.fc-tool.is-open {
+    color: var(--gray-950);
+    background: var(--gray-100);
+}
+
+.dark .fc-tool,
+.dark .fc-icon-button {
+    color: var(--gray-300);
+}
+
+.dark .fc-tool:hover,
+.dark .fc-icon-button:hover,
+.dark .fc-tool.is-open {
+    color: #fff;
+    background: color-mix(in oklab, white 8%, transparent);
+}
+
+.fc-count {
+    position: absolute;
+    top: 0.05rem;
+    right: -0.05rem;
+    min-width: 0.95rem;
+    height: 0.95rem;
+    padding: 0 0.2rem;
+    color: var(--gray-700);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 0.95rem;
+    text-align: center;
+    background: var(--gray-200);
+    border-radius: 999px;
+}
+
+.dark .fc-count {
+    color: var(--gray-100);
+    background: var(--gray-700);
+}
+
+.fc-icon {
+    display: block;
+}
+
+.fc-popover {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    max-height: 16rem;
+    overflow: auto;
+    padding: 0.7rem;
+    background: #fff;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 10%, transparent);
+    border-radius: 0.65rem;
+    box-shadow: 0 8px 24px color-mix(in oklab, var(--gray-950) 8%, transparent);
+}
+
+.dark .fc-popover {
+    background: var(--gray-900);
+    border-color: color-mix(in oklab, white 12%, transparent);
+    box-shadow: none;
+}
+
+.fc-panel > .fc-composer {
+    gap: 0.55rem;
+    padding: 0.7rem 0.85rem 0.75rem;
+    background: #fff;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 16%, transparent);
+    border-radius: 0.65rem;
+    box-shadow: none;
+}
+
+.dark .fc-panel > .fc-composer {
+    color: #fff;
+    background: color-mix(in oklab, white 6%, var(--gray-900));
+    border-color: color-mix(in oklab, white 18%, transparent);
+}
+
+.fc-panel > .fc-composer.is-note {
+    background: color-mix(in oklab, var(--gray-200) 58%, white);
+    border-style: dashed;
+    border-color: var(--gray-400);
+}
+
+.dark .fc-panel > .fc-composer.is-note {
+    color: #fff;
+    background: color-mix(in oklab, white 8%, var(--gray-900));
+    border-style: dashed;
+    border-color: var(--gray-500);
+}
+
+.dark .fc-to-label {
+    color: var(--gray-200);
+}
+
+.fc-composer.is-note::before,
+.dark .fc-composer.is-note::before {
+    content: none;
+}
+
+.fc-to-label {
+    color: var(--gray-600);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.fc-panel .fc-recipients button {
+    color: var(--gray-800);
+    background: var(--gray-100);
+}
+
+.dark .fc-panel .fc-recipients button {
+    color: var(--gray-100);
+    background: color-mix(in oklab, white 10%, transparent);
+}
+
+.fc-recipient-add {
+    border: 0;
+    border-radius: 999px;
+    padding: 0.15rem 0.45rem;
+    color: var(--gray-600);
+    font: inherit;
+    font-size: 0.75rem;
+    background: transparent;
+}
+
+.fc-compose-row {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.fc-compose-field {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.fc-compose-name {
+    color: var(--gray-500);
+    font-size: 0.75rem;
+}
+
+.dark .fc-compose-name {
+    color: var(--gray-400);
+}
+
+.fc-compose-line {
+    display: flex;
+    gap: 0.25rem;
+    align-items: center;
+    min-width: 0;
+}
+
+.fc-composer-input {
+    field-sizing: content;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 2.4rem;
+    max-height: 9rem;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0.45rem 0.7rem;
+    resize: none;
+    overflow: auto;
+    color: var(--gray-950);
+    font: inherit;
+    line-height: 1.4;
+    background: #fff;
+    border: 1px solid #e2d3a4;
+    border-radius: 0.55rem;
+}
+
+.fc-composer-input:focus {
+    outline: none;
+    border-color: var(--fc-compose);
+    box-shadow: 0 0 0 1px var(--fc-compose);
+}
+
+.fc-composer-input::placeholder {
+    color: var(--gray-500);
+}
+
+.dark .fc-composer-input {
+    color: #fff;
+    background: color-mix(in oklab, white 4%, transparent);
+    border-color: color-mix(in oklab, var(--fc-compose) 55%, transparent);
+}
+
+.dark .fc-composer-input::placeholder {
+    color: var(--gray-400);
+}
+
+.fc-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+.fc-icon-button {
+    color: var(--gray-500);
+}
+
+.fc-send-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.6rem;
+    align-items: center;
+}
+
+.fc-send {
+    box-sizing: border-box;
+    margin: 0;
+    appearance: none;
+    border: 0;
+    border-radius: 0.35rem;
+    padding: 0.42rem 0.9rem;
+    color: #fff;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.fc-send.is-external {
+    background: var(--fc-external-send);
+}
+
+.fc-send.is-external:hover {
+    background: #7a303a;
+}
+
+.fc-send.is-internal,
+.fc-send.is-note,
+.fc-activity-dialog .fc-save {
+    background: var(--fc-compose);
+}
+
+.fc-send.is-internal:hover,
+.fc-send.is-note:hover,
+.fc-activity-dialog .fc-save:hover {
+    background: #b8923f;
+}
+
+.fc-hint {
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+}
+
+.dark .fc-hint {
+    color: var(--gray-400);
+}
+
+.fc-avatar {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    border-radius: 999px;
+}
+
+.fc-avatar.is-system {
+    color: var(--gray-700);
+    background: var(--gray-200);
+}
+
+.dark .fc-avatar.is-system {
+    color: var(--gray-100);
+    background: var(--gray-700);
+}
+
+.fc-entry {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.fc-entry-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.fc-panel .fc-message,
+.dark .fc-panel .fc-message,
+.fc-panel .fc-message.is-note,
+.dark .fc-panel .fc-message.is-note {
+    padding: 0.15rem 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fc-mail-card {
+    padding: 0.85rem 1rem;
+    color: var(--gray-800);
+    background: #e7f3f6;
+    border-radius: 0.35rem 0.75rem 0.75rem 0.75rem;
+}
+
+.dark .fc-mail-card {
+    color: var(--gray-100);
+    background: color-mix(in oklab, #8ec5ce 14%, var(--gray-900));
+}
+
+.fc-mail-subject {
+    margin: 0 0 0.45rem;
+    font-weight: 600;
+}
+
+.fc-envelope {
+    display: inline-grid;
+    place-items: center;
+    color: var(--gray-500);
+}
+
+.fc-event .fc-event-verb {
+    font-weight: 700;
+}
+
+.fc-event:has(.fc-avatar) {
+    padding-left: 0;
+}
+
+.fc-event:has(.fc-avatar)::before,
+.fc-event:has(.fc-avatar)::after {
+    content: none;
+}
+
+.fc-date {
+    display: flex;
+    justify-content: center;
+    margin: 0.2rem 0;
+    padding: 0;
+    list-style: none;
+    color: var(--gray-500);
+    font-size: 0.75rem;
+}
+
+.dark .fc-date {
+    color: var(--gray-400);
+}
+
+.fc-changes {
+    list-style: disc;
+    padding-inline-start: 1.15rem;
+}
+
+.fc-changes > .fc-change.is-short,
+.fc-changes > .fc-change.is-long {
+    display: list-item;
+}
+
+.fc-changes > .fc-change.is-short .fc-change-field,
+.fc-changes > .fc-change.is-short .fc-change-pair {
+    display: inline;
+}
+
+.fc-change-field::after {
+    content: ": ";
+}
+
+.fc-activity-dialog {
+    position: fixed;
+    z-index: 40;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    margin: 0;
+    padding: 8vh 1rem 1.5rem;
+    background: color-mix(in oklab, var(--gray-950) 45%, transparent);
+}
+
+.fc-activity-card {
+    width: min(42rem, 100%);
+    overflow: hidden;
+    color: var(--gray-950);
+    background: #fff;
+    border-radius: 0.35rem;
+    box-shadow: 0 18px 48px color-mix(in oklab, var(--gray-950) 28%, transparent);
+}
+
+.dark .fc-activity-card {
+    color: #fff;
+    background: var(--gray-900);
+    border: 1px solid color-mix(in oklab, white 12%, transparent);
+    box-shadow: none;
+}
+
+.fc-activity-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--gray-950) 8%, transparent);
+}
+
+.dark .fc-activity-head {
+    border-bottom-color: color-mix(in oklab, white 10%, transparent);
+}
+
+.fc-activity-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.fc-activity-head button {
+    border: 0;
+    color: var(--gray-500);
+    font-size: 1.25rem;
+    line-height: 1;
+    background: transparent;
+    cursor: pointer;
+}
+
+.fc-activity-dialog .fc-activity-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0;
+    padding: 0.85rem 1rem 1rem;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
+.dark .fc-activity-dialog .fc-activity-form {
+    background: transparent;
+    border: 0;
+}
+
+.fc-activity-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.35rem;
+}
+
+.fc-activity-types button {
+    display: inline-flex;
+    gap: 0.3rem;
+    align-items: center;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 14%, transparent);
+    border-radius: 0.35rem;
+    padding: 0.28rem 0.6rem;
+    color: var(--gray-800);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    background: #fff;
+    cursor: pointer;
+}
+
+.fc-activity-types button.is-selected {
+    border-color: var(--gray-500);
+    box-shadow: inset 0 0 0 1px var(--gray-500);
+}
+
+.dark .fc-activity-types button {
+    color: var(--gray-100);
+    background: transparent;
+    border-color: color-mix(in oklab, white 18%, transparent);
+}
+
+.fc-activity-field {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+    margin: 0;
+    padding: 0.55rem 0;
+    color: var(--gray-700);
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-bottom: 1px solid color-mix(in oklab, var(--gray-950) 8%, transparent);
+}
+
+.dark .fc-activity-field {
+    color: var(--gray-200);
+    border-bottom-color: color-mix(in oklab, white 10%, transparent);
+}
+
+.fc-activity-field input,
+.fc-activity-field select,
+.fc-activity-note textarea {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0.35rem 0;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--fc-compose) 70%, transparent);
+    border-radius: 0;
+}
+
+.fc-activity-field input:focus,
+.fc-activity-field select:focus,
+.fc-activity-note textarea:focus {
+    outline: none;
+    border-bottom-color: var(--fc-compose);
+}
+
+.fc-activity-note {
+    display: block;
+    margin: 0.75rem 0 0.85rem;
+}
+
+.fc-activity-note textarea {
+    min-height: 4.5rem;
+    padding: 0.55rem 0.65rem;
+    resize: vertical;
+    border: 1px solid color-mix(in oklab, var(--gray-950) 12%, transparent);
+    border-radius: 0.35rem;
+}
+
+.fc-activity-dialog .fc-save {
+    color: #fff;
+    border: 0;
+}
+
+.fc-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+@media (min-width: 1024px) {
+    .fc-panel > .fc-popover,
+    .fc-panel > .fc-composer,
+    .fc-panel > .fc-assistant {
+        order: 1;
+    }
+
+    .fc-panel > .fc-scroll {
+        order: 2;
+        flex: 1 1 auto;
+    }
+
+    /* Timeline is the only scroller; keep flex growth for overflow. */
+    .fc-split-chatter .fc-panel > .fc-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        background: transparent;
+    }
+
+    /*
+     * Re-assert rest/affixed toolbar after later Odoo rules: no card fill,
+     * no permanent border; affixed chrome comes from .is-affixed only.
+     */
+    .fc-split-chatter .fc-panel > .fc-toolbar {
+        position: relative;
+        z-index: 5;
+        background: transparent;
+        border-bottom: none;
+        box-shadow: none;
+    }
+
+    .fc-split-chatter .fc-panel > .fc-toolbar.is-affixed {
+        background: var(--gray-50);
+        border-bottom: 1px solid color-mix(in oklab, var(--gray-950) 6%, transparent);
+        box-shadow: 0 2px 6px color-mix(in oklab, var(--gray-950) 8%, transparent);
+    }
+
+    .dark .fc-split-chatter .fc-panel > .fc-toolbar.is-affixed {
+        background: var(--gray-950);
+        border-bottom-color: color-mix(in oklab, white 8%, transparent);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+}
+
+@media (max-width: 640px) {
+    .fc-activity-field {
+        grid-template-columns: 1fr;
+        gap: 0.2rem;
+    }
 }

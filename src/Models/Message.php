@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Models;
+namespace Coolsam\Chatter\Models;
 
-use FilamentChatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Services\HtmlSanitizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -79,12 +81,17 @@ class Message extends Model
         return $this->hasMany(LinkPreview::class, 'message_id');
     }
 
+    public function activity(): HasOne
+    {
+        return $this->hasOne(Activity::class, 'message_id');
+    }
+
     public function authorName(): string
     {
         $author = $this->author;
 
         if ($author instanceof Model) {
-            return \FilamentChatter\Support\ActorRef::name($author);
+            return \Coolsam\Chatter\Support\ActorRef::name($author);
         }
 
         if (filled($this->email_from)) {
@@ -104,5 +111,258 @@ class Message extends Model
     public function scopePublicOnly(Builder $query): Builder
     {
         return $query->whereHas('subtype', fn (Builder $subtype): Builder => $subtype->where('internal', false));
+    }
+
+    /**
+     * Activity completion is stored as a system message. The linked row carries
+     * the type, summary, note, and state so the thread does not repeat the title.
+     *
+     * @return array{type: string, summary: ?string, feedback: ?string, note: ?string, noteHtml: ?string, state: string, stateLabel: string, showSummary: bool, showFeedback: bool, showNote: bool}|null
+     */
+    public function activityEvent(): ?array
+    {
+        $activity = $this->relationLoaded('activity') ? $this->activity : null;
+        $isActivity = $activity instanceof Activity
+            || ($this->kind === 'system' && $this->subtype?->key === 'activities');
+
+        if (! $isActivity) {
+            return null;
+        }
+
+        if ($activity instanceof Activity) {
+            $typeName = $activity->relationLoaded('type') ? $activity->type?->name : null;
+            $summary = filled($activity->summary) ? trim((string) $activity->summary) : null;
+            $feedback = filled($activity->feedback) ? trim((string) $activity->feedback) : null;
+            $note = filled($activity->note) ? trim((string) $activity->note) : null;
+            $type = filled($typeName) ? trim((string) $typeName) : ($summary ?: 'Activity');
+            $state = $activity->displayState();
+        } else {
+            $lines = $this->plainLines();
+            $type = $lines[0] ?? 'Activity';
+            $summary = $lines[1] ?? null;
+            $feedback = count($lines) > 2 ? trim(implode("\n", array_slice($lines, 2))) : null;
+            $note = null;
+            $state = 'done';
+        }
+
+        if (! in_array($state, ['done', 'planned', 'overdue', 'today', 'cancelled'], true)) {
+            $state = 'planned';
+        }
+
+        $plainNote = filled($note) ? $this->plainActivityText((string) $note) : null;
+        $showSummary = filled($summary) && strcasecmp((string) $summary, $type) !== 0;
+        $showFeedback = filled($feedback)
+            && strcasecmp((string) $feedback, $type) !== 0
+            && strcasecmp((string) $feedback, (string) $summary) !== 0;
+        $showNote = filled($plainNote)
+            && strcasecmp((string) $plainNote, $type) !== 0
+            && strcasecmp((string) $plainNote, (string) $summary) !== 0
+            && strcasecmp((string) $plainNote, (string) $feedback) !== 0;
+
+        return [
+            'type' => $type,
+            'summary' => $summary,
+            'feedback' => $feedback,
+            'note' => $plainNote,
+            'noteHtml' => $showNote ? app(HtmlSanitizer::class)->clean((string) $note) : null,
+            'state' => $state,
+            'stateLabel' => $this->activityStateLabel($state),
+            'showSummary' => $showSummary,
+            'showFeedback' => $showFeedback,
+            'showNote' => $showNote,
+        ];
+    }
+
+    /**
+     * Field pairs already stored on the message, or parsed from a legacy body
+     * that inlined "Label: old → new".
+     *
+     * @return list<array{label: string, old: string, new: string}>
+     */
+    public function trackingChanges(): array
+    {
+        if ($this->relationLoaded('trackingValues') && $this->trackingValues->isNotEmpty()) {
+            return $this->trackingValues
+                ->map(fn (TrackingValue $change): array => [
+                    'label' => (string) $change->label,
+                    'old' => $this->plainTrackingText($change->old_display),
+                    'new' => $this->plainTrackingText($change->new_display),
+                ])
+                ->all();
+        }
+
+        return $this->parsedTrackingChanges();
+    }
+
+    public function historyVerb(): string
+    {
+        $changes = $this->trackingChanges();
+        $body = $this->collapsedPlainBody();
+
+        if ($changes !== [] && ($body === '' || $this->bodyIsTrackingDump($body, $changes))) {
+            return 'Updated '.implode(', ', array_column($changes, 'label'));
+        }
+
+        return $body !== '' ? $body : 'Updated';
+    }
+
+    public function trackingChangeIsLong(string $old, string $new): bool
+    {
+        return str_contains($old, "\n")
+            || str_contains($new, "\n")
+            || mb_strlen($old) > 72
+            || mb_strlen($new) > 72;
+    }
+
+    protected function activityStateLabel(string $state): string
+    {
+        return match ($state) {
+            'done' => 'Done',
+            'planned' => 'Planned',
+            'overdue' => 'Overdue',
+            'today' => 'Today',
+            'cancelled' => 'Cancelled',
+            default => ucfirst($state),
+        };
+    }
+
+    protected function plainActivityText(string $value): string
+    {
+        $text = trim(html_entity_decode(strip_tags($value)));
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+
+        return trim(preg_replace('/[ \t]+/u', ' ', $text) ?? $text);
+    }
+
+    /**
+     * @param  list<array{label: string, old: string, new: string}>  $changes
+     */
+    protected function bodyIsTrackingDump(string $body, array $changes): bool
+    {
+        if (! str_contains($body, '→') && ! str_contains($body, '->')) {
+            return false;
+        }
+
+        foreach ($changes as $change) {
+            if (str_contains($body, $change['label'].':')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function plainTrackingText(mixed $value): string
+    {
+        $text = trim(html_entity_decode(strip_tags((string) ($value ?? ''))));
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+
+        return $text !== '' ? $text : 'empty';
+    }
+
+    protected function collapsedPlainBody(): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', implode(' ', $this->plainLines())) ?? '');
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function plainLines(): array
+    {
+        $html = (string) $this->body;
+        $html = preg_replace('/<\s*br\s*\/?\s*>/i', "\n", $html) ?? $html;
+        $html = preg_replace('/<\/\s*(p|div|li|h[1-6])\s*>/i', "\n", $html) ?? $html;
+        $text = html_entity_decode(strip_tags($html));
+        $text = str_replace("\u{00a0}", ' ', $text);
+        $lines = preg_split("/\R/u", $text) ?: [];
+
+        return array_values(array_filter(
+            array_map(trim(...), $lines),
+            fn (string $line): bool => $line !== '',
+        ));
+    }
+
+    /**
+     * @return list<array{label: string, old: string, new: string}>
+     */
+    protected function parsedTrackingChanges(): array
+    {
+        $lines = $this->plainLines();
+        $chunks = [];
+        $current = null;
+
+        foreach ($lines as $line) {
+            $startsField = preg_match('/^([^:\n]{1,80}):\s*\S/u', $line) === 1;
+
+            if ($startsField) {
+                if ($current !== null) {
+                    $chunks[] = $current;
+                }
+
+                $current = $line;
+
+                continue;
+            }
+
+            if ($current !== null) {
+                $current .= "\n".$line;
+            }
+        }
+
+        if ($current !== null) {
+            $chunks[] = $current;
+        }
+
+        $changes = [];
+
+        foreach ($chunks as $chunk) {
+            $parsed = $this->parseTrackingChunk($chunk);
+
+            if ($parsed !== null) {
+                $changes[] = $parsed;
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * @return array{label: string, old: string, new: string}|null
+     */
+    protected function parseTrackingChunk(string $chunk): ?array
+    {
+        $position = mb_strpos($chunk, '→');
+        $length = 1;
+
+        if ($position === false) {
+            $position = mb_strpos($chunk, '->');
+            $length = 2;
+        }
+
+        if ($position === false) {
+            return null;
+        }
+
+        $before = trim(mb_substr($chunk, 0, $position));
+        $after = trim(mb_substr($chunk, $position + $length));
+        $colon = mb_strpos($before, ':');
+
+        if ($colon === false) {
+            return null;
+        }
+
+        $label = trim(mb_substr($before, 0, $colon));
+        $old = trim(mb_substr($before, $colon + 1));
+
+        if ($label === '' || mb_strlen($label) > 80 || str_contains($label, "\n")) {
+            return null;
+        }
+
+        return [
+            'label' => $label,
+            'old' => $old !== '' ? $old : 'empty',
+            'new' => $after !== '' ? $after : 'empty',
+        ];
     }
 }

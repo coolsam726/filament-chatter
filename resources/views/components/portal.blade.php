@@ -1,7 +1,7 @@
 @props(['record'])
 
 <div class="fc-portal">
-    @livewire(\FilamentChatter\Livewire\ChatterPanel::class, [
+    @livewire(\Coolsam\Chatter\Livewire\ChatterPanel::class, [
         'subjectType' => $record->getMorphClass(),
         'subjectId' => $record->getKey(),
         'portal' => true,

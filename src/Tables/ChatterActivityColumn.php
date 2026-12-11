@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tables;
+namespace Coolsam\Chatter\Tables;
 
 use Filament\Tables\Columns\TextColumn;
-use FilamentChatter\Models\Activity;
+use Coolsam\Chatter\Models\Activity;
 use Illuminate\Database\Eloquent\Model;
 
 class ChatterActivityColumn

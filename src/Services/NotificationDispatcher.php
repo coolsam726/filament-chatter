@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Services;
+namespace Coolsam\Chatter\Services;
 
 use Filament\Notifications\Notification as FilamentNotification;
-use FilamentChatter\Mail\ChatterMessageMail;
-use FilamentChatter\Models\Blacklist;
-use FilamentChatter\Models\ChatterNotification;
-use FilamentChatter\Models\Follower;
-use FilamentChatter\Models\Message;
-use FilamentChatter\Models\Preference;
-use FilamentChatter\Support\ActorRef;
+use Coolsam\Chatter\Mail\ChatterMessageMail;
+use Coolsam\Chatter\Models\Blacklist;
+use Coolsam\Chatter\Models\ChatterNotification;
+use Coolsam\Chatter\Models\Follower;
+use Coolsam\Chatter\Models\Message;
+use Coolsam\Chatter\Models\Preference;
+use Coolsam\Chatter\Support\ActorRef;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Mail;

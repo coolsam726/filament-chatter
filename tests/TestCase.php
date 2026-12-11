@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests;
+namespace Coolsam\Chatter\Tests;
 
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
@@ -16,19 +16,20 @@ use Filament\Schemas\SchemasServiceProvider;
 use Filament\Support\SupportServiceProvider;
 use Filament\Tables\TablesServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
-use FilamentChatter\Chatter\ChatterRegistry;
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\ChatterPlugin;
-use FilamentChatter\ChatterServiceProvider;
-use FilamentChatter\Tests\Models\Contact;
-use FilamentChatter\Tests\Models\Order;
-use FilamentChatter\Tests\Models\User;
-use FilamentChatter\Tests\Policies\OrderPolicy;
-use FilamentChatter\Tests\Providers\AdminPanelProvider;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\ChatterPlugin;
+use Coolsam\Chatter\ChatterServiceProvider;
+use Coolsam\Chatter\Tests\Models\Contact;
+use Coolsam\Chatter\Tests\Models\Order;
+use Coolsam\Chatter\Tests\Models\User;
+use Coolsam\Chatter\Tests\Policies\OrderPolicy;
+use Coolsam\Chatter\Tests\Providers\AdminPanelProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use TangoDevIt\FilamentEmojiPicker\FilamentEmojiPickerServiceProvider;
 
 abstract class TestCase extends Orchestra
 {
@@ -50,6 +51,7 @@ abstract class TestCase extends Orchestra
             WidgetsServiceProvider::class,
             QueryBuilderServiceProvider::class,
             FilamentServiceProvider::class,
+            FilamentEmojiPickerServiceProvider::class,
             ChatterServiceProvider::class,
             AdminPanelProvider::class,
         ];

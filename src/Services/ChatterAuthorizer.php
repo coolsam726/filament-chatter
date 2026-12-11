@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Services;
+namespace Coolsam\Chatter\Services;
 
-use FilamentChatter\Chatter\Chatter;
-use FilamentChatter\Chatter\ChatterRegistry;
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Models\Message;
+use Filament\Exceptions\NoDefaultPanelSetException;
+use Filament\Facades\Filament;
+use Coolsam\Chatter\Chatter\Chatter;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Models\Message;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -24,7 +26,11 @@ class ChatterAuthorizer
             return true;
         }
 
-        return Gate::forUser($user)->check('view', $record);
+        // Gate::check() denies a missing view() method. Filament allows that
+        // view unless strict authorization is on, and the record page uses
+        // Filament's check. Follow that so the chatter panel does not 403 a
+        // record the view page is allowed to open.
+        return $this->filamentAllows($user, $record, 'view');
     }
 
     public function canPost(?Authenticatable $user, Model $record): bool
@@ -33,13 +39,18 @@ class ChatterAuthorizer
             return false;
         }
 
-        if ($this->policyAllows($user, $record, 'postChatter')) {
-            return true;
+        $policy = Gate::getPolicyFor($record);
+
+        if ($policy !== null && method_exists($policy, 'postChatter')) {
+            return Gate::forUser($user)->check('postChatter', $record);
         }
 
+        // Gate::check() denies a missing update() method. Filament still opens
+        // the record unless strict authorization is on. Follow that, the same
+        // way canView() does, so the composer is on the pages the user can open.
         $ability = ChatterRegistry::get($record)?->postAbility ?? 'update';
 
-        return Gate::forUser($user)->check($ability, $record);
+        return $this->filamentAllows($user, $record, $ability);
     }
 
     public function canPostNote(?Authenticatable $user, Model $record): bool
@@ -134,6 +145,44 @@ class ChatterAuthorizer
     public function configuration(Model $record): ?Chatter
     {
         return ChatterRegistry::get($record);
+    }
+
+    protected function filamentAllows(Authenticatable $user, Model $record, string $ability): bool
+    {
+        $policy = Gate::getPolicyFor($record);
+
+        if ($policy !== null && method_exists($policy, $ability)) {
+            return Gate::forUser($user)->check($ability, $record);
+        }
+
+        if ($this->authorizationIsStrict()) {
+            return false;
+        }
+
+        $response = invade(Gate::forUser($user))->callBeforeCallbacks($user, $ability, [$record]);
+
+        if (($response !== null) && (! $response)) {
+            return false;
+        }
+
+        if ($response instanceof \Illuminate\Auth\Access\Response) {
+            return $response->allowed();
+        }
+
+        return true;
+    }
+
+    protected function authorizationIsStrict(): bool
+    {
+        if (! class_exists(Filament::class)) {
+            return false;
+        }
+
+        try {
+            return Filament::isAuthorizationStrict();
+        } catch (NoDefaultPanelSetException) {
+            return false;
+        }
     }
 
     protected function isAuthor(Authenticatable $user, Message $message): bool

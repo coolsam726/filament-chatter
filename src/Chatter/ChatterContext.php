@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Chatter;
+namespace Coolsam\Chatter\Chatter;
 
 class ChatterContext
 {

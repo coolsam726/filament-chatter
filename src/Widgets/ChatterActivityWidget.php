@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Widgets;
+namespace Coolsam\Chatter\Widgets;
 
 use Filament\Widgets\Widget;
-use FilamentChatter\Models\Activity;
+use Coolsam\Chatter\Models\Activity;
 
 class ChatterActivityWidget extends Widget
 {

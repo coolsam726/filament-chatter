@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Models;
+namespace Coolsam\Chatter\Tests\Models;
 
-use FilamentChatter\Models\Concerns\InteractsWithChatter;
+use Coolsam\Chatter\Models\Concerns\InteractsWithChatter;
 use Illuminate\Database\Eloquent\Model;
 
 class Ticket extends Model

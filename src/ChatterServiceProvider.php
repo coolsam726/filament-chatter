@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter;
+namespace Coolsam\Chatter;
 
 use Filament\Facades\Filament;
-use FilamentChatter\Chatter\ChatterRegistry;
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Console\IngestEmailCommand;
-use FilamentChatter\Console\PostScheduledMessagesCommand;
-use FilamentChatter\Livewire\ChatterPanel;
-use FilamentChatter\Services\ChatterAuthorizer;
-use FilamentChatter\Support\ChatterChannels;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Console\IngestEmailCommand;
+use Coolsam\Chatter\Console\InstallCommand;
+use Coolsam\Chatter\Console\PostScheduledMessagesCommand;
+use Coolsam\Chatter\Livewire\ChatterPanel;
+use Coolsam\Chatter\Services\ChatterAuthorizer;
+use Coolsam\Chatter\Services\RelatedTracker;
+use Coolsam\Chatter\Support\ChatterChannels;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
@@ -30,11 +32,17 @@ class ChatterServiceProvider extends PackageServiceProvider
             ->hasConfigFile('chatter')
             ->hasViews('chatter')
             ->hasTranslations()
-            ->hasMigrations()
+            ->discoversMigrations()
             ->hasCommands([
+                InstallCommand::class,
                 PostScheduledMessagesCommand::class,
                 IngestEmailCommand::class,
             ]);
+    }
+
+    public function packageRegistered(): void
+    {
+        $this->app->singleton(RelatedTracker::class);
     }
 
     public function packageBooted(): void
@@ -44,6 +52,15 @@ class ChatterServiceProvider extends PackageServiceProvider
         }
 
         ChatterSettings::$mailDomain = ChatterSettings::$mailDomain ?: config('chatter.mail_domain');
+
+        // Prepend so filament-actions::action-modal uses teleport="body", escaping
+        // .fi-layout overflow-x-clip (layout box starts below the topbar).
+        $this->callAfterResolving('view', function ($view): void {
+            $view->prependNamespace(
+                'filament-actions',
+                dirname(__DIR__).'/resources/views/filament-actions',
+            );
+        });
 
         Livewire::component('filament-chatter.panel', ChatterPanel::class);
 

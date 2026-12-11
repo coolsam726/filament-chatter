@@ -3,6 +3,17 @@
 return [
     'activities' => 'Activities',
     'my_activities' => 'My activities',
+    'audit_log' => 'Audit log',
+    'audit_when' => 'When',
+    'audit_actor' => 'Actor',
+    'audit_type' => 'Type',
+    'audit_subject' => 'Subject',
+    'audit_summary' => 'Summary',
+    'audit_filter_model' => 'Model',
+    'audit_filter_actor' => 'Actor',
+    'audit_filter_type' => 'Type',
+    'audit_type_system' => 'System / tracking',
+    'audit_type_activity' => 'Activity',
     'overdue' => 'Overdue',
     'today' => 'Today',
     'planned' => 'Planned',
@@ -12,4 +23,5 @@ return [
     'following' => 'Following',
     'search' => 'Search this thread',
     'files' => 'Files',
+    'resize_panel' => 'Resize chatter panel',
 ];

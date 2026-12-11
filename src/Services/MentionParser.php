@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Services;
+namespace Coolsam\Chatter\Services;
 
 use DOMDocument;
 use DOMElement;
-use FilamentChatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Chatter\ChatterSettings;
 use Illuminate\Database\Eloquent\Model;
 
 class MentionParser
@@ -37,7 +37,7 @@ class MentionParser
                 $model = $this->resolveId($element->getAttribute('data-id'));
 
                 if ($model instanceof Model) {
-                    $models[\FilamentChatter\Support\ActorRef::key($model)] = $model;
+                    $models[\Coolsam\Chatter\Support\ActorRef::key($model)] = $model;
                 }
             }
         }

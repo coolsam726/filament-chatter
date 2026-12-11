@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Mail;
+namespace Coolsam\Chatter\Mail;
 
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Models\ChatterNotification;
-use FilamentChatter\Models\Preference;
-use FilamentChatter\Services\ChatterAuthorizer;
-use FilamentChatter\Support\ActorRef;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Models\ChatterNotification;
+use Coolsam\Chatter\Models\Preference;
+use Coolsam\Chatter\Services\ChatterAuthorizer;
+use Coolsam\Chatter\Support\ActorRef;
 use Illuminate\Bus\Queueable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Mail\Mailable;
@@ -89,7 +89,7 @@ class ChatterMessageMail extends Mailable
         }
 
         $configuration = $message->subject instanceof Model
-            ? \FilamentChatter\Chatter\ChatterRegistry::get($message->subject)
+            ? \Coolsam\Chatter\Chatter\ChatterRegistry::get($message->subject)
             : null;
 
         $extra = $configuration?->notificationActions[$group] ?? [];

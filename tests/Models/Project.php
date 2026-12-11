@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Models;
+namespace Coolsam\Chatter\Tests\Models;
 
-use FilamentChatter\Models\Concerns\HasChatterAlias;
-use FilamentChatter\Models\Concerns\InteractsWithChatter;
+use Coolsam\Chatter\Models\Concerns\HasChatterAlias;
+use Coolsam\Chatter\Models\Concerns\InteractsWithChatter;
 use Illuminate\Database\Eloquent\Model;
 
 class Project extends Model

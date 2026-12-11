@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Filament\Pages;
+namespace Coolsam\Chatter\Filament\Pages;
 
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -11,7 +11,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use FilamentChatter\Models\Activity;
+use Coolsam\Chatter\Models\Activity;
 use Illuminate\Database\Eloquent\Builder;
 
 class MyActivities extends Page implements HasTable
@@ -24,6 +24,8 @@ class MyActivities extends Page implements HasTable
 
     protected static string | \UnitEnum | null $navigationGroup = 'Chatter';
 
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $navigationLabel = 'My activities';
 
     protected string $view = 'chatter::pages.my-activities';
@@ -32,7 +34,6 @@ class MyActivities extends Page implements HasTable
     {
         return $table
             ->query(fn (): Builder => Activity::query()
-                ->open()
                 ->when(auth()->user(), function (Builder $query, $user): void {
                     $query->where('assignee_type', $user->getMorphClass())
                         ->where('assignee_id', $user->getKey());
@@ -41,6 +42,7 @@ class MyActivities extends Page implements HasTable
             ->columns([
                 TextColumn::make('summary')->label('Title'),
                 TextColumn::make('type.name')->label('Type'),
+                TextColumn::make('status')->badge(),
                 TextColumn::make('due_at')->dateTime()->sortable(),
                 TextColumn::make('subject_type')->label('Record'),
             ])

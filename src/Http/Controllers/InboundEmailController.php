@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Http\Controllers;
+namespace Coolsam\Chatter\Http\Controllers;
 
-use FilamentChatter\Chatter\Chatter;
-use FilamentChatter\Services\NotificationDispatcher;
+use Coolsam\Chatter\Chatter\Chatter;
+use Coolsam\Chatter\Services\NotificationDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
