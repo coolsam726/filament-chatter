@@ -31,6 +31,7 @@ class InstallCommand extends Command
         $installer = $this->installer();
 
         if ($this->input->isInteractive()) {
+            // @codeCoverageIgnoreStart
             $request = (new InstallationPrompter($installer->scanner()))->ask();
 
             if (! $request instanceof InstallationRequest) {
@@ -38,6 +39,7 @@ class InstallCommand extends Command
 
                 return self::SUCCESS;
             }
+            // @codeCoverageIgnoreEnd
         } else {
             $this->components->info('Installing Filament Chatter with the default answers.');
             $request = InstallationRequest::unattended();
@@ -63,16 +65,18 @@ class InstallCommand extends Command
 
         $this->components->info('Filament Chatter is installed.');
 
+        // @codeCoverageIgnoreStart
         if ($this->input->isInteractive() && confirm('Star coolsam726/filament-chatter on GitHub?', false)) {
             $url = 'https://github.com/coolsam726/filament-chatter';
             note($url);
             $this->openBrowser($url);
         }
+        // @codeCoverageIgnoreEnd
 
         return self::SUCCESS;
     }
 
-    private function installer(): Installer
+    protected function installer(): Installer
     {
         return new Installer(
             scanner: new ApplicationScanner(base_path()),
@@ -96,6 +100,11 @@ class InstallCommand extends Command
         );
     }
 
+    /**
+     * OS-specific browser launch after an optional star prompt.
+     *
+     * @codeCoverageIgnore
+     */
     private function openBrowser(string $url): void
     {
         if (PHP_OS_FAMILY === 'Windows') {

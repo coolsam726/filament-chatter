@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Filament\Resources\Aliases;
 
+use Coolsam\Chatter\Filament\Resources\Aliases\Pages\ListAliases;
+use Coolsam\Chatter\Models\Alias;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -15,8 +17,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Coolsam\Chatter\Filament\Resources\Aliases\Pages\ListAliases;
-use Coolsam\Chatter\Models\Alias;
 
 class AliasResource extends Resource
 {
@@ -24,9 +24,9 @@ class AliasResource extends Resource
 
     protected static bool $isDiscovered = false;
 
-    protected static string | \BackedEnum | null $navigationIcon = Heroicon::OutlinedAtSymbol;
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedAtSymbol;
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Chatter';
+    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
 
     protected static ?string $navigationLabel = 'Aliases';
 

@@ -51,7 +51,7 @@ class ApplicationScanner
         $files = glob($directory.'/*chatter*.php') ?: [];
         sort($files);
 
-        return array_values($files);
+        return $files;
     }
 
     /**

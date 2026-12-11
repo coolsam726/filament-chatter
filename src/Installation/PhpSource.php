@@ -64,9 +64,12 @@ class PhpSource
         $open = self::classOpen($contents);
         $close = self::classClose($contents, $open);
 
+        // @codeCoverageIgnoreStart
+        // Defensive: addImport only prepends use/namespace lines and cannot unbalance braces after a successful first parse.
         if ($open === null || $close === null) {
             return $contents;
         }
+        // @codeCoverageIgnoreEnd
 
         $body = substr($contents, $open + 1, $close - $open - 1);
         $statement = $newline.$indent.'use '.$trait.';';

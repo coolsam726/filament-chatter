@@ -16,13 +16,14 @@ class IngestEmailCommand extends Command
     public function handle(): int
     {
         $path = (string) $this->argument('path');
-        $raw = file_get_contents($path);
 
-        if ($raw === false) {
+        if (! is_readable($path)) {
             $this->error('Unable to read that file.');
 
             return self::FAILURE;
         }
+
+        $raw = (string) file_get_contents($path);
 
         $message = Chatter::ingestEmail($raw);
 

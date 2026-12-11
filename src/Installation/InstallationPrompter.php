@@ -16,6 +16,12 @@ use function Laravel\Prompts\number;
 use function Laravel\Prompts\select;
 use function Laravel\Prompts\text;
 
+/**
+ * Interactive Laravel Prompts wizard. Installer behaviour is covered by
+ * InstallationTest (InstallationRequest + Installer) and InstallCommand.
+ *
+ * @codeCoverageIgnore
+ */
 class InstallationPrompter
 {
     public function __construct(private ApplicationScanner $scanner) {}

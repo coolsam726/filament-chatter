@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Filament\Resources\CannedResponses;
 
+use Coolsam\Chatter\Filament\Resources\CannedResponses\Pages\ListCannedResponses;
+use Coolsam\Chatter\Models\CannedResponse;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -14,8 +16,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Coolsam\Chatter\Filament\Resources\CannedResponses\Pages\ListCannedResponses;
-use Coolsam\Chatter\Models\CannedResponse;
 
 class CannedResponseResource extends Resource
 {
@@ -23,9 +23,9 @@ class CannedResponseResource extends Resource
 
     protected static bool $isDiscovered = false;
 
-    protected static string | \BackedEnum | null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Chatter';
+    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
 
     protected static ?string $navigationLabel = 'Canned responses';
 

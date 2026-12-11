@@ -55,10 +55,10 @@ class ResourcePlan
         $body = '        return '.$calls[0];
 
         if (count($calls) === 1) {
-            return <<<PHP
-    public static function chatter(Chatter \$chatter): Chatter
+            return <<<'PHP'
+    public static function chatter(Chatter $chatter): Chatter
     {
-        return \$chatter;
+        return $chatter;
     }
 PHP;
         }

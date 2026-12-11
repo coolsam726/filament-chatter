@@ -99,9 +99,9 @@ class Chatter
 
     public function __construct(public string $model) {}
 
-    public static function make(string $model): static
+    public static function make(string $model): self
     {
-        return new static($model);
+        return new self($model);
     }
 
     public static function ingestEmail(string $mime): ?Message

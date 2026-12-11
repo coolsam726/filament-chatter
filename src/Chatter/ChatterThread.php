@@ -45,7 +45,7 @@ class ChatterThread
         ?string $emailFrom = null,
         bool $authorize = true,
         ?string $subtype = null,
-    ): Message | ScheduledMessage {
+    ): Message|ScheduledMessage {
         return $this->service->post(
             $this->record,
             $body,

@@ -8,7 +8,17 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $subject_type
+ * @property int $subject_id
+ * @property string $actor_type
+ * @property int $actor_id
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class Follower extends Model
 {
     protected $table = 'chatter_followers';

@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Mail;
 
+use Coolsam\Chatter\Chatter\ChatterRegistry;
 use Coolsam\Chatter\Chatter\ChatterSettings;
 use Coolsam\Chatter\Models\ChatterNotification;
 use Coolsam\Chatter\Models\Preference;
 use Coolsam\Chatter\Services\ChatterAuthorizer;
-use Coolsam\Chatter\Support\ActorRef;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -89,7 +90,7 @@ class ChatterMessageMail extends Mailable
         }
 
         $configuration = $message->subject instanceof Model
-            ? \Coolsam\Chatter\Chatter\ChatterRegistry::get($message->subject)
+            ? ChatterRegistry::get($message->subject)
             : null;
 
         $extra = $configuration?->notificationActions[$group] ?? [];
@@ -114,7 +115,7 @@ class ChatterMessageMail extends Mailable
 
     protected function group(?Model $recipient): string
     {
-        if (! $recipient instanceof \Illuminate\Contracts\Auth\Authenticatable) {
+        if (! $recipient instanceof Authenticatable) {
             return 'contact';
         }
 

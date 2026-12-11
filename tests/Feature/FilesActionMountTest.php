@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Tests\Feature;
 
-use Filament\Facades\Filament;
 use Coolsam\Chatter\Livewire\ChatterPanel;
 use Coolsam\Chatter\Tests\Models\Order;
 use Coolsam\Chatter\Tests\Models\OrderItem;
@@ -12,6 +11,7 @@ use Coolsam\Chatter\Tests\Models\User;
 use Coolsam\Chatter\Tests\Resources\Pages\EditOrder;
 use Coolsam\Chatter\Tests\Resources\RelationManagers\OrderItemsRelationManager;
 use Coolsam\Chatter\Tests\TestCase;
+use Filament\Facades\Filament;
 use Livewire\Livewire;
 
 class FilesActionMountTest extends TestCase

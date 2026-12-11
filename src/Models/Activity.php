@@ -9,7 +9,31 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string|null $subject_type
+ * @property int|null $subject_id
+ * @property int $activity_type_id
+ * @property string|null $summary
+ * @property string|null $note
+ * @property Carbon|null $due_at
+ * @property string|null $assignee_type
+ * @property int|null $assignee_id
+ * @property string|null $requester_type
+ * @property int|null $requester_id
+ * @property string $status
+ * @property Carbon|null $completed_at
+ * @property Carbon|null $cancelled_at
+ * @property string|null $feedback
+ * @property int|null $message_id
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read ActivityType|null $type
+ * @property-read Model|null $assignee
+ * @property-read Message|null $message
+ */
 class Activity extends Model
 {
     protected $table = 'chatter_activities';

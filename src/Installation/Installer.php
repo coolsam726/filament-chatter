@@ -437,7 +437,7 @@ class Installer
             return null;
         }
 
-        $contents = file_get_contents($path);
+        $contents = @file_get_contents($path);
 
         return $contents === false ? null : $contents;
     }

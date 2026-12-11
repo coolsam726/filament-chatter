@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Tests\Feature;
 
-use Filament\Facades\Filament;
-use Filament\Support\Enums\Width;
 use Coolsam\Chatter\Tests\Models\Ticket;
 use Coolsam\Chatter\Tests\Models\User;
 use Coolsam\Chatter\Tests\Resources\Pages\ViewTicket;
 use Coolsam\Chatter\Tests\TestCase;
+use Filament\Facades\Filament;
+use Filament\Support\Enums\Width;
 use Livewire\Livewire;
 
 class ChatterLayoutTest extends TestCase

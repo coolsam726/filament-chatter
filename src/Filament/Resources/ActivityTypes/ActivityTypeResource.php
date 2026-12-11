@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Filament\Resources\ActivityTypes;
 
+use Coolsam\Chatter\Filament\Resources\ActivityTypes\Pages\ListActivityTypes;
+use Coolsam\Chatter\Models\ActivityType;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -16,8 +18,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Coolsam\Chatter\Filament\Resources\ActivityTypes\Pages\ListActivityTypes;
-use Coolsam\Chatter\Models\ActivityType;
 
 class ActivityTypeResource extends Resource
 {
@@ -25,9 +25,9 @@ class ActivityTypeResource extends Resource
 
     protected static bool $isDiscovered = false;
 
-    protected static string | \BackedEnum | null $navigationIcon = Heroicon::OutlinedClock;
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Chatter';
+    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
 
     protected static ?string $navigationLabel = 'Activity types';
 

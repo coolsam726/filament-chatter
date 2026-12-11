@@ -1,0 +1,27 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - src
+    level: 5
+    tmpDir: build/phpstan
+    treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        # Package API traits are for host applications, not analysed usages inside src.
+        - identifier: trait.unused
+        # Filament / Laravel view names are plain strings in package code.
+        -
+            message: '#expects view-string#'
+        -
+            message: '#\(view-string\) does not accept default value of type string#'
+        # Host models gain chatter() via InteractsWithChatter; package code holds Model.
+        -
+            message: '#Call to an undefined method Illuminate\\Database\\Eloquent\\Model::chatter\(\)#'
+        # Shared EditRecord/ViewRecord trait probes optional Filament page APIs at runtime.
+        -
+            message: '#Call to function method_exists\(\) with .+ will always evaluate to true#'
+            path: src/Resources/Pages/HasChatterPanel.php
+        -
+            message: '#Call to an undefined method .+::getInfolistContentComponent\(\)#'
+            path: src/Resources/Pages/HasChatterPanel.php

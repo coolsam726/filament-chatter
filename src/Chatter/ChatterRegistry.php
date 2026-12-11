@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Chatter;
 
-use Filament\Facades\Filament;
-use Filament\Panel;
 use Coolsam\Chatter\Resources\Concerns\HasChatter;
 use Coolsam\Chatter\Services\RelatedTracker;
+use Filament\Facades\Filament;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Model;
 
 class ChatterRegistry
@@ -55,9 +55,12 @@ class ChatterRegistry
 
     public static function discoverInstalledPanels(): void
     {
+        // @codeCoverageIgnoreStart
+        // Filament is a hard dependency; this guard is for non-Filament hosts only.
         if (! class_exists(Filament::class)) {
             return;
         }
+        // @codeCoverageIgnoreEnd
 
         foreach (Filament::getPanels() as $panel) {
             self::discover($panel);
@@ -67,7 +70,7 @@ class ChatterRegistry
     /**
      * @param  class-string<Model>|Model  $model
      */
-    public static function has(Model | string $model): bool
+    public static function has(Model|string $model): bool
     {
         $class = $model instanceof Model ? $model::class : $model;
 
@@ -77,7 +80,7 @@ class ChatterRegistry
     /**
      * @param  class-string<Model>|Model  $model
      */
-    public static function get(Model | string $model): ?Chatter
+    public static function get(Model|string $model): ?Chatter
     {
         $class = $model instanceof Model ? $model::class : $model;
 
@@ -88,7 +91,7 @@ class ChatterRegistry
      * @param  class-string<Model>|Model  $model
      * @return class-string|null
      */
-    public static function resource(Model | string $model): ?string
+    public static function resource(Model|string $model): ?string
     {
         $class = $model instanceof Model ? $model::class : $model;
 

@@ -5,7 +5,15 @@ declare(strict_types=1);
 namespace Coolsam\Chatter\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $email
+ * @property string|null $reason
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class Blacklist extends Model
 {
     protected $table = 'chatter_blacklists';

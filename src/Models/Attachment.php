@@ -7,8 +7,27 @@ namespace Coolsam\Chatter\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @property int $id
+ * @property string $uuid
+ * @property string $subject_type
+ * @property int $subject_id
+ * @property int|null $message_id
+ * @property string $disk
+ * @property string $path
+ * @property string $name
+ * @property string|null $mime
+ * @property int $size
+ * @property string|null $uploader_type
+ * @property int|null $uploader_id
+ * @property bool $is_primary
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Message|null $message
+ */
 class Attachment extends Model
 {
     protected $table = 'chatter_attachments';

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Tables;
 
-use Filament\Tables\Columns\TextColumn;
 use Coolsam\Chatter\Models\Activity;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Eloquent\Model;
 
 class ChatterActivityColumn

@@ -6,8 +6,8 @@ namespace Coolsam\Chatter\Tests\Feature;
 
 use Coolsam\Chatter\Chatter\Chatter;
 use Coolsam\Chatter\Chatter\ChatterRegistry;
-use Coolsam\Chatter\Livewire\ChatterPanel;
 use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Livewire\ChatterPanel;
 use Coolsam\Chatter\Mail\ChatterMessageMail;
 use Coolsam\Chatter\Models\Activity;
 use Coolsam\Chatter\Models\Attachment;
@@ -24,6 +24,7 @@ use Coolsam\Chatter\Tests\Models\Project;
 use Coolsam\Chatter\Tests\Models\Ticket;
 use Coolsam\Chatter\Tests\Models\User;
 use Coolsam\Chatter\Tests\TestCase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -1183,7 +1184,7 @@ class ChatterTest extends TestCase
 
         $this->actingAs($staff);
 
-        $file = \Illuminate\Http\UploadedFile::fake()->create('packing-list.pdf', 12, 'application/pdf');
+        $file = UploadedFile::fake()->create('packing-list.pdf', 12, 'application/pdf');
 
         Livewire::test(ChatterPanel::class, [
             'subjectType' => $order->getMorphClass(),

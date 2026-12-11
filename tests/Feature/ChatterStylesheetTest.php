@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Tests\Feature;
 
-use Filament\Facades\Filament;
-use Filament\Support\Facades\FilamentAsset;
 use Coolsam\Chatter\Tests\Models\Ticket;
 use Coolsam\Chatter\Tests\Models\User;
 use Coolsam\Chatter\Tests\TestCase;
+use Filament\Facades\Filament;
+use Filament\Support\Facades\FilamentAsset;
 
 class ChatterStylesheetTest extends TestCase
 {

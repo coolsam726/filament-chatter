@@ -19,7 +19,7 @@ class AttachmentController
         return Storage::disk($attachment->disk)->download($attachment->path, $attachment->name);
     }
 
-    public function preview(Attachment $attachment, ChatterAuthorizer $authorizer): Response | StreamedResponse
+    public function preview(Attachment $attachment, ChatterAuthorizer $authorizer): Response|StreamedResponse
     {
         $this->authorize($attachment, $authorizer);
         abort_unless($attachment->isPreviewable(), 404);

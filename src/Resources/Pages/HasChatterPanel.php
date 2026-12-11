@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Resources\Pages;
 
+use Coolsam\Chatter\Chatter\Chatter;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Chatter\ChatterThread;
+use Coolsam\Chatter\Resources\Concerns\HasChatter;
+use Coolsam\Chatter\Services\ChatterService;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
-use Coolsam\Chatter\Chatter\Chatter;
-use Coolsam\Chatter\Chatter\ChatterRegistry;
-use Coolsam\Chatter\Resources\Concerns\HasChatter;
-use Coolsam\Chatter\Services\ChatterService;
 use Livewire\Attributes\On;
 
 trait HasChatterPanel
@@ -47,8 +48,10 @@ trait HasChatterPanel
 
     public function defaultInfolist(Schema $schema): Schema
     {
-        if (method_exists(get_parent_class($this) ?: '', 'defaultInfolist')) {
-            $schema = parent::defaultInfolist($schema);
+        $parent = get_parent_class($this);
+
+        if (is_string($parent) && is_callable([$parent, 'defaultInfolist'])) {
+            $schema = $parent::defaultInfolist($schema);
         }
 
         if ($this->chatterIsEnabled()) {
@@ -62,7 +65,7 @@ trait HasChatterPanel
      * Full-bleed fi-main so the split can pin chatter to the extreme right.
      * Body maxWidth is applied inside .fc-split-body instead.
      */
-    public function getMaxContentWidth(): Width | string | null
+    public function getMaxContentWidth(): Width|string|null
     {
         if ($this->chatterIsEnabled()) {
             return Width::Full;
@@ -74,7 +77,7 @@ trait HasChatterPanel
     /**
      * Max width for the main (left) column only — page header, actions, form.
      */
-    public function getChatterBodyMaxContentWidth(): Width | string
+    public function getChatterBodyMaxContentWidth(): Width|string
     {
         return $this->maxContentWidth
             ?? Filament::getMaxContentWidth()
@@ -86,6 +89,8 @@ trait HasChatterPanel
      */
     protected function chatterRecordColumn(): array
     {
+        // EditRecord and ViewRecord share this trait but expose different content
+        // helpers. Probe at runtime so either host page stays valid.
         if (method_exists($this, 'hasCombinedRelationManagerTabsWithContent') && $this->hasCombinedRelationManagerTabsWithContent()) {
             return [$this->getRelationManagersContentComponent()];
         }
@@ -144,7 +149,7 @@ trait HasChatterPanel
             $actions[] = Action::make('chatterPlan'.$key)
                 ->label('Launch '.str_replace('_', ' ', $key))
                 ->action(function () use ($key): void {
-                    $this->getRecord()->chatter()->launchPlan($key);
+                    app(ChatterThread::class, ['record' => $this->getRecord()])->launchPlan($key);
                     $this->dispatch('chatter-updated', reason: 'post');
                 });
         }
