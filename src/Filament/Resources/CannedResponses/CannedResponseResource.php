@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Filament\Resources\CannedResponses;
+namespace Coolsam\Chatter\Filament\Resources\CannedResponses;
 
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -14,8 +14,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FilamentChatter\Filament\Resources\CannedResponses\Pages\ListCannedResponses;
-use FilamentChatter\Models\CannedResponse;
+use Coolsam\Chatter\Filament\Resources\CannedResponses\Pages\ListCannedResponses;
+use Coolsam\Chatter\Models\CannedResponse;
 
 class CannedResponseResource extends Resource
 {

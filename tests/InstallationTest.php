@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests;
+namespace Coolsam\Chatter\Tests;
 
-use FilamentChatter\Installation\ApplicationScanner;
-use FilamentChatter\Installation\InstallationRequest;
-use FilamentChatter\Installation\Installer;
-use FilamentChatter\Installation\ResourcePlan;
+use Coolsam\Chatter\Installation\ApplicationScanner;
+use Coolsam\Chatter\Installation\InstallationRequest;
+use Coolsam\Chatter\Installation\Installer;
+use Coolsam\Chatter\Installation\ResourcePlan;
 use FilesystemIterator;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -36,7 +36,7 @@ class InstallationTest extends TestCase
 
         $this->assertIsString($admin);
         $this->assertIsString($simple);
-        $this->assertStringContainsString("use FilamentChatter\\ChatterPlugin;\n", $admin);
+        $this->assertStringContainsString("use Coolsam\Chatter\\ChatterPlugin;\n", $admin);
         $this->assertStringContainsString("        return \$panel\n            ->plugin(ChatterPlugin::make())\n            ->id('admin')", $admin);
         $this->assertStringContainsString("        return \$panel\n            ->plugin(ChatterPlugin::make())\n            ->id('simple')", $simple);
         $this->assertFileExists($this->root.'/config/chatter.php');
@@ -137,7 +137,7 @@ PHP, $admin);
         $this->assertStringContainsString("'rate_limit' => 12", $config);
         $this->assertStringContainsString("'force_queue' => true", $config);
         $this->assertStringContainsString("'immediate_threshold' => 8", $config);
-        $this->assertStringContainsString("use FilamentChatter\\Models\\Concerns\\InteractsWithChatter;\n", $order);
+        $this->assertStringContainsString("use Coolsam\Chatter\\Models\\Concerns\\InteractsWithChatter;\n", $order);
         $this->assertStringContainsString("use HasFactory;\n    use InteractsWithChatter;", $order);
         $this->assertStringContainsString("use InteractsWithChatter;\n", $contact);
         $this->assertStringContainsString(<<<'PHP'
@@ -444,7 +444,7 @@ PHP, $orderResource);
         return (string) preg_replace('/^ {'.$indent.'}/m', '', $contents);
     }
 
-    private function step(\FilamentChatter\Installation\InstallationReport $report, string $step): string
+    private function step(\Coolsam\Chatter\Installation\InstallationReport $report, string $step): string
     {
         foreach ($report->rows as [$label, $value]) {
             if ($label === $step) {

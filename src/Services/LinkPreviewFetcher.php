@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Services;
+namespace Coolsam\Chatter\Services;
 
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Jobs\FetchLinkPreview;
-use FilamentChatter\Models\LinkPreview;
-use FilamentChatter\Models\Message;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Jobs\FetchLinkPreview;
+use Coolsam\Chatter\Models\LinkPreview;
+use Coolsam\Chatter\Models\Message;
 use Illuminate\Support\Facades\Http;
 
 class LinkPreviewFetcher
@@ -41,7 +41,7 @@ class LinkPreviewFetcher
         try {
             $response = Http::withOptions(['allow_redirects' => false])
                 ->timeout(3)
-                ->withHeaders(['User-Agent' => 'FilamentChatter/1.0'])
+                ->withHeaders(['User-Agent' => 'Coolsam\Chatter/1.0'])
                 ->get($preview->url);
 
             $body = $response->body();

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Installation;
+namespace Coolsam\Chatter\Installation;
 
 use Illuminate\Support\Str;
 use Laravel\Prompts\FormBuilder;
@@ -480,14 +480,14 @@ class InstallationPrompter
                 label: 'Which fields should be tracked?',
                 options: array_combine($fillable, $fillable) ?: [],
                 scroll: 8,
-                hint: 'Each change becomes a line in the thread.',
+                hint: 'Parent attributes only. For hasMany lines use ->trackRelations() on chatter() after install.',
                 name: 'tracked',
             );
         } else {
             $wizard->text(
                 label: 'Fields to track, separated by commas',
                 placeholder: 'status, total',
-                hint: 'Leave blank to track nothing yet.',
+                hint: 'Leave blank to track nothing yet. Related lines: ->trackRelations() on chatter().',
                 name: 'tracked',
             );
         }

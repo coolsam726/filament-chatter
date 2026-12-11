@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tables;
+namespace Coolsam\Chatter\Tables;
 
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;

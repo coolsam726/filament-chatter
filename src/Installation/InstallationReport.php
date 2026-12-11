@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Installation;
+namespace Coolsam\Chatter\Installation;
 
 class InstallationReport
 {

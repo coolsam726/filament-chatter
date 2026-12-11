@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Resources\Pages;
+namespace Coolsam\Chatter\Tests\Resources\Pages;
 
 use Filament\Resources\Pages\ListRecords;
-use FilamentChatter\Tests\Resources\TicketResource;
+use Coolsam\Chatter\Tests\Resources\TicketResource;
 
 class ListTickets extends ListRecords
 {

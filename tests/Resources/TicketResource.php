@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Resources;
+namespace Coolsam\Chatter\Tests\Resources;
 
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use FilamentChatter\Resources\Concerns\HasChatter;
-use FilamentChatter\Tests\Models\Ticket;
-use FilamentChatter\Tests\Resources\Pages\ListTickets;
-use FilamentChatter\Tests\Resources\Pages\ViewTicket;
+use Coolsam\Chatter\Resources\Concerns\HasChatter;
+use Coolsam\Chatter\Tests\Models\Ticket;
+use Coolsam\Chatter\Tests\Resources\Pages\ListTickets;
+use Coolsam\Chatter\Tests\Resources\Pages\ViewTicket;
 
 class TicketResource extends Resource
 {

@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Chatter;
+namespace Coolsam\Chatter\Chatter;
 
 use Filament\Facades\Filament;
 use Filament\Panel;
-use FilamentChatter\Resources\Concerns\HasChatter;
+use Coolsam\Chatter\Resources\Concerns\HasChatter;
+use Coolsam\Chatter\Services\RelatedTracker;
 use Illuminate\Database\Eloquent\Model;
 
 class ChatterRegistry
@@ -31,6 +32,10 @@ class ChatterRegistry
 
         if ($resource !== null) {
             self::$resources[$model] = $resource;
+        }
+
+        if ($configuration->related !== []) {
+            app(RelatedTracker::class)->sync($configuration);
         }
     }
 

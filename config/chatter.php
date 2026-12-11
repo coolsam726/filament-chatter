@@ -4,6 +4,20 @@ return [
 
     /*
     | Posts per user per minute. System tracking is not limited.
+    |
+    | Related-record (hasMany line) tracking is configured on the resource
+    | Chatter fluent API, not here:
+    |
+    |     public static function chatter(Chatter $chatter): Chatter
+    |     {
+    |         return $chatter->trackRelations([
+    |             'lines' => ['description', 'qty', 'price'],
+    |         ]);
+    |     }
+    |
+    | trackRelation('customer_id') is separate: it formats BelongsTo FK
+    | changes on the parent. trackRelations() logs child create/update/delete
+    | onto the parent timeline.
     */
     'rate_limit' => 30,
 

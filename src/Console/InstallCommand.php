@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Console;
+namespace Coolsam\Chatter\Console;
 
-use FilamentChatter\Installation\ApplicationScanner;
-use FilamentChatter\Installation\InstallationPrompter;
-use FilamentChatter\Installation\InstallationRequest;
-use FilamentChatter\Installation\Installer;
+use Coolsam\Chatter\Installation\ApplicationScanner;
+use Coolsam\Chatter\Installation\InstallationPrompter;
+use Coolsam\Chatter\Installation\InstallationRequest;
+use Coolsam\Chatter\Installation\Installer;
 use Illuminate\Console\Command;
 
 use function Laravel\Prompts\confirm;

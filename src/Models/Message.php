@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Models;
+namespace Coolsam\Chatter\Models;
 
-use FilamentChatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Services\HtmlSanitizer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -90,7 +91,7 @@ class Message extends Model
         $author = $this->author;
 
         if ($author instanceof Model) {
-            return \FilamentChatter\Support\ActorRef::name($author);
+            return \Coolsam\Chatter\Support\ActorRef::name($author);
         }
 
         if (filled($this->email_from)) {
@@ -114,9 +115,9 @@ class Message extends Model
 
     /**
      * Activity completion is stored as a system message. The linked row carries
-     * the type, summary, and state so the thread does not repeat the title.
+     * the type, summary, note, and state so the thread does not repeat the title.
      *
-     * @return array{type: string, summary: ?string, feedback: ?string, state: string, stateLabel: string, showSummary: bool, showFeedback: bool}|null
+     * @return array{type: string, summary: ?string, feedback: ?string, note: ?string, noteHtml: ?string, state: string, stateLabel: string, showSummary: bool, showFeedback: bool, showNote: bool}|null
      */
     public function activityEvent(): ?array
     {
@@ -132,6 +133,7 @@ class Message extends Model
             $typeName = $activity->relationLoaded('type') ? $activity->type?->name : null;
             $summary = filled($activity->summary) ? trim((string) $activity->summary) : null;
             $feedback = filled($activity->feedback) ? trim((string) $activity->feedback) : null;
+            $note = filled($activity->note) ? trim((string) $activity->note) : null;
             $type = filled($typeName) ? trim((string) $typeName) : ($summary ?: 'Activity');
             $state = $activity->displayState();
         } else {
@@ -139,6 +141,7 @@ class Message extends Model
             $type = $lines[0] ?? 'Activity';
             $summary = $lines[1] ?? null;
             $feedback = count($lines) > 2 ? trim(implode("\n", array_slice($lines, 2))) : null;
+            $note = null;
             $state = 'done';
         }
 
@@ -146,19 +149,27 @@ class Message extends Model
             $state = 'planned';
         }
 
+        $plainNote = filled($note) ? $this->plainActivityText((string) $note) : null;
         $showSummary = filled($summary) && strcasecmp((string) $summary, $type) !== 0;
         $showFeedback = filled($feedback)
             && strcasecmp((string) $feedback, $type) !== 0
             && strcasecmp((string) $feedback, (string) $summary) !== 0;
+        $showNote = filled($plainNote)
+            && strcasecmp((string) $plainNote, $type) !== 0
+            && strcasecmp((string) $plainNote, (string) $summary) !== 0
+            && strcasecmp((string) $plainNote, (string) $feedback) !== 0;
 
         return [
             'type' => $type,
             'summary' => $summary,
             'feedback' => $feedback,
+            'note' => $plainNote,
+            'noteHtml' => $showNote ? app(HtmlSanitizer::class)->clean((string) $note) : null,
             'state' => $state,
             'stateLabel' => $this->activityStateLabel($state),
             'showSummary' => $showSummary,
             'showFeedback' => $showFeedback,
+            'showNote' => $showNote,
         ];
     }
 
@@ -213,6 +224,14 @@ class Message extends Model
             'cancelled' => 'Cancelled',
             default => ucfirst($state),
         };
+    }
+
+    protected function plainActivityText(string $value): string
+    {
+        $text = trim(html_entity_decode(strip_tags($value)));
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+
+        return trim(preg_replace('/[ \t]+/u', ' ', $text) ?? $text);
     }
 
     /**

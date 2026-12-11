@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Installation;
+namespace Coolsam\Chatter\Installation;
 
 use Closure;
 
@@ -186,7 +186,7 @@ class Installer
             $next = PhpSource::addClassTrait(
                 $contents,
                 'InteractsWithChatter',
-                'FilamentChatter\\Models\\Concerns\\InteractsWithChatter',
+                'Coolsam\Chatter\\Models\\Concerns\\InteractsWithChatter',
             );
 
             if ($next === $contents) {

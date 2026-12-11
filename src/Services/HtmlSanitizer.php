@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Services;
+namespace Coolsam\Chatter\Services;
 
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer as SymfonySanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;

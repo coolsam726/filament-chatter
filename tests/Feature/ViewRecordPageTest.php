@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Feature;
+namespace Coolsam\Chatter\Tests\Feature;
 
 use Filament\Facades\Filament;
-use FilamentChatter\Livewire\ChatterPanel;
-use FilamentChatter\Tests\Models\Ticket;
-use FilamentChatter\Tests\Models\User;
-use FilamentChatter\Tests\Policies\TicketAccessPolicy;
-use FilamentChatter\Tests\Policies\UpdateOnlyTicketPolicy;
-use FilamentChatter\Tests\Resources\Pages\ViewTicket;
-use FilamentChatter\Tests\TestCase;
+use Coolsam\Chatter\Livewire\ChatterPanel;
+use Coolsam\Chatter\Tests\Models\Ticket;
+use Coolsam\Chatter\Tests\Models\User;
+use Coolsam\Chatter\Tests\Policies\TicketAccessPolicy;
+use Coolsam\Chatter\Tests\Policies\UpdateOnlyTicketPolicy;
+use Coolsam\Chatter\Tests\Resources\Pages\ViewTicket;
+use Coolsam\Chatter\Tests\TestCase;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 

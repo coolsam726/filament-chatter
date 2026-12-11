@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Policies;
+namespace Coolsam\Chatter\Policies;
 
-use FilamentChatter\Models\Message;
+use Coolsam\Chatter\Models\Message;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 

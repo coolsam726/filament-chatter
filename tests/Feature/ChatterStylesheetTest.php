@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Feature;
+namespace Coolsam\Chatter\Tests\Feature;
 
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentAsset;
-use FilamentChatter\Tests\Models\Ticket;
-use FilamentChatter\Tests\Models\User;
-use FilamentChatter\Tests\TestCase;
+use Coolsam\Chatter\Tests\Models\Ticket;
+use Coolsam\Chatter\Tests\Models\User;
+use Coolsam\Chatter\Tests\TestCase;
 
 class ChatterStylesheetTest extends TestCase
 {
@@ -27,7 +27,7 @@ class ChatterStylesheetTest extends TestCase
         }
 
         $this->assertNotNull($chatter);
-        $this->assertSame('filamentchatter/filament-chatter', $chatter->getPackage());
+        $this->assertSame('coolsam/filament-chatter', $chatter->getPackage());
         $this->assertStringEndsWith('resources/css/chatter.css', (string) $chatter->getPath());
 
         $user = User::query()->create([
@@ -57,6 +57,15 @@ class ChatterStylesheetTest extends TestCase
         $css->assertHeader('content-type', 'text/css; charset=UTF-8');
         $sheet = $css->streamedContent();
         $this->assertStringContainsString('.fc-panel', $sheet);
-        $this->assertStringContainsString('background: #fff', $sheet);
+        // Flat column: no white/gray-900 card surface on the panel shell.
+        $this->assertMatchesRegularExpression(
+            '/\.fc-panel\s*\{[^}]*background:\s*transparent/s',
+            $sheet,
+        );
+        // Two-state affixed header: rest has no chrome; scrolled uses soft shadow on page tokens.
+        $this->assertStringContainsString('.fc-toolbar.is-affixed', $sheet);
+        $this->assertStringContainsString('box-shadow: 0 2px 6px', $sheet);
+        $this->assertStringContainsString('background: var(--gray-50)', $sheet);
+        $this->assertStringContainsString('.fc-split-chatter .fc-scroll', $sheet);
     }
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Filament\Resources\Templates;
+namespace Coolsam\Chatter\Filament\Resources\Templates;
 
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -14,8 +14,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FilamentChatter\Filament\Resources\Templates\Pages\ListTemplates;
-use FilamentChatter\Models\Template;
+use Coolsam\Chatter\Filament\Resources\Templates\Pages\ListTemplates;
+use Coolsam\Chatter\Models\Template;
 
 class TemplateResource extends Resource
 {

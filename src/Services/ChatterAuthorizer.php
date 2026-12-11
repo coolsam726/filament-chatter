@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Services;
+namespace Coolsam\Chatter\Services;
 
 use Filament\Exceptions\NoDefaultPanelSetException;
 use Filament\Facades\Filament;
-use FilamentChatter\Chatter\Chatter;
-use FilamentChatter\Chatter\ChatterRegistry;
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Models\Message;
+use Coolsam\Chatter\Chatter\Chatter;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Models\Message;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;

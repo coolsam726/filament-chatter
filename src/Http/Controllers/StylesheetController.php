@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Http\Controllers;
+namespace Coolsam\Chatter\Http\Controllers;
 
-use FilamentChatter\ChatterPlugin;
+use Coolsam\Chatter\ChatterPlugin;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class StylesheetController

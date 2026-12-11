@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Chatter;
+namespace Coolsam\Chatter\Chatter;
 
 use Closure;
-use FilamentChatter\Models\Message;
-use FilamentChatter\Services\InboundEmailHandler;
+use Coolsam\Chatter\Models\Message;
+use Coolsam\Chatter\Services\InboundEmailHandler;
 use Illuminate\Database\Eloquent\Model;
 
 class Chatter
@@ -22,9 +22,19 @@ class Chatter
     public array $money = [];
 
     /**
+     * BelongsTo / FK title attributes for parent-field tracking via trackRelation().
+     *
      * @var array<string, string>
      */
     public array $relationTitles = [];
+
+    /**
+     * Related-model (hasMany / hasOne / morphMany) tracking posted onto this
+     * record's chatter timeline. Keyed by relation method name.
+     *
+     * @var array<string, array{fields: array<int, string>, title: ?string, label: ?string}>
+     */
+    public array $related = [];
 
     /**
      * @var array<string, SubtypeDefinition>
@@ -121,10 +131,77 @@ class Chatter
         return $this;
     }
 
+    /**
+     * Track a BelongsTo / foreign-key field on this model, displaying the
+     * related record's title attribute instead of the raw id.
+     *
+     * Example: `->trackRelation('customer_id', 'name')`.
+     *
+     * For hasMany child create/update/delete logging onto this timeline,
+     * use trackRelations() instead.
+     */
     public function trackRelation(string $field, string $titleAttribute = 'name'): static
     {
         $this->track([$field]);
         $this->relationTitles[$field] = $titleAttribute;
+
+        return $this;
+    }
+
+    /**
+     * Log create / update / delete of related records onto this model's
+     * chatter timeline (Odoo-style line tracking).
+     *
+     * Shorthand — relation => tracked attribute names:
+     *
+     *     ->trackRelations([
+     *         'lines' => ['description', 'qty', 'price'],
+     *     ])
+     *
+     * Full options per relation:
+     *
+     *     ->trackRelations([
+     *         'lines' => [
+     *             'fields' => ['description', 'qty', 'price'],
+     *             'title' => 'description',  // optional identifier attribute
+     *             'label' => 'Invoice line', // message noun; default from relation name
+     *         ],
+     *     ])
+     *
+     * The related model does not need InteractsWithChatter. Listeners are
+     * registered when the parent's Chatter config is discovered.
+     *
+     * @param  array<string, array<int, string>|array{fields?: array<int, string>, title?: string, label?: string}>  $relations
+     */
+    public function trackRelations(array $relations): static
+    {
+        foreach ($relations as $relation => $config) {
+            if (is_string($config)) {
+                $config = [$config];
+            }
+
+            if (array_is_list($config)) {
+                $this->related[$relation] = [
+                    'fields' => array_values(array_map('strval', $config)),
+                    'title' => null,
+                    'label' => null,
+                ];
+
+                continue;
+            }
+
+            $fields = $config['fields'] ?? [];
+
+            if (! is_array($fields)) {
+                $fields = [];
+            }
+
+            $this->related[$relation] = [
+                'fields' => array_values(array_map('strval', $fields)),
+                'title' => isset($config['title']) ? (string) $config['title'] : null,
+                'label' => isset($config['label']) ? (string) $config['label'] : null,
+            ];
+        }
 
         return $this;
     }
@@ -220,6 +297,13 @@ class Chatter
         return $this;
     }
 
+    /**
+     * Enable file attachments on the chatter panel.
+     *
+     * `$open` is retained for API / installer compatibility. It no longer
+     * auto-mounts the Files slide-over on page load (that covered the record
+     * form and relation managers before the user clicked Files).
+     */
     public function attachments(bool $open = false): static
     {
         $this->attachments = true;

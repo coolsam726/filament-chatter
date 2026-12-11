@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Livewire\Concerns;
+namespace Coolsam\Chatter\Livewire\Concerns;
 
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -16,12 +16,12 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View as SchemaView;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
-use FilamentChatter\Models\ActivityType;
-use FilamentChatter\Models\Follower;
-use FilamentChatter\Models\Message;
-use FilamentChatter\Services\ChatterAuthorizer;
-use FilamentChatter\Services\ChatterService;
-use FilamentChatter\Support\ActorRef;
+use Coolsam\Chatter\Models\ActivityType;
+use Coolsam\Chatter\Models\Follower;
+use Coolsam\Chatter\Models\Message;
+use Coolsam\Chatter\Services\ChatterAuthorizer;
+use Coolsam\Chatter\Services\ChatterService;
+use Coolsam\Chatter\Support\ActorRef;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;

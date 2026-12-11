@@ -2,17 +2,18 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter;
+namespace Coolsam\Chatter;
 
 use Filament\Facades\Filament;
-use FilamentChatter\Chatter\ChatterRegistry;
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Console\IngestEmailCommand;
-use FilamentChatter\Console\InstallCommand;
-use FilamentChatter\Console\PostScheduledMessagesCommand;
-use FilamentChatter\Livewire\ChatterPanel;
-use FilamentChatter\Services\ChatterAuthorizer;
-use FilamentChatter\Support\ChatterChannels;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Console\IngestEmailCommand;
+use Coolsam\Chatter\Console\InstallCommand;
+use Coolsam\Chatter\Console\PostScheduledMessagesCommand;
+use Coolsam\Chatter\Livewire\ChatterPanel;
+use Coolsam\Chatter\Services\ChatterAuthorizer;
+use Coolsam\Chatter\Services\RelatedTracker;
+use Coolsam\Chatter\Support\ChatterChannels;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,11 @@ class ChatterServiceProvider extends PackageServiceProvider
                 PostScheduledMessagesCommand::class,
                 IngestEmailCommand::class,
             ]);
+    }
+
+    public function packageRegistered(): void
+    {
+        $this->app->singleton(RelatedTracker::class);
     }
 
     public function packageBooted(): void

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Installation;
+namespace Coolsam\Chatter\Installation;
 
 class PhpSource
 {
@@ -39,7 +39,7 @@ class PhpSource
 
         return [
             'status' => 'installed',
-            'contents' => self::addImport($updated, 'FilamentChatter\\ChatterPlugin'),
+            'contents' => self::addImport($updated, 'Coolsam\Chatter\\ChatterPlugin'),
         ];
     }
 
@@ -82,13 +82,13 @@ class PhpSource
 
     public static function insertChatterMethod(string $contents, string $method): string
     {
-        $contents = self::addClassTrait($contents, 'HasChatter', 'FilamentChatter\\Resources\\Concerns\\HasChatter');
+        $contents = self::addClassTrait($contents, 'HasChatter', 'Coolsam\Chatter\\Resources\\Concerns\\HasChatter');
 
         if (preg_match('/function\s+chatter\s*\(/', $contents) === 1) {
             return $contents;
         }
 
-        $contents = self::addImport($contents, 'FilamentChatter\\Chatter\\Chatter');
+        $contents = self::addImport($contents, 'Coolsam\Chatter\\Chatter\\Chatter');
 
         $close = self::classClose($contents, self::classOpen($contents));
 
@@ -105,7 +105,7 @@ class PhpSource
     {
         $from = $page === 'edit' ? 'EditRecord' : 'ViewRecord';
         $to = $page === 'edit' ? 'ChatterEditRecord' : 'ChatterViewRecord';
-        $import = 'FilamentChatter\\Resources\\Pages\\'.$to;
+        $import = 'Coolsam\Chatter\\Resources\\Pages\\'.$to;
 
         if (preg_match('/class\s+\w+\s+extends\s+(?:\\\\?[\w\\\\]+\\\\)?'.preg_quote($to, '/').'\b/', $contents) === 1) {
             return $contents;
@@ -120,7 +120,7 @@ class PhpSource
             return self::addImport($updated, $import);
         }
 
-        return self::addClassTrait($contents, 'HasChatterPanel', 'FilamentChatter\\Resources\\Pages\\HasChatterPanel');
+        return self::addClassTrait($contents, 'HasChatterPanel', 'Coolsam\Chatter\\Resources\\Pages\\HasChatterPanel');
     }
 
     public static function addImport(string $contents, string $fqcn): string

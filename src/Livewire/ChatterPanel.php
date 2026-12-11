@@ -2,32 +2,33 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Livewire;
+namespace Coolsam\Chatter\Livewire;
 
 use Carbon\Carbon;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Contracts\ChatterAssistant;
-use FilamentChatter\Contracts\ChatterTranslator;
-use FilamentChatter\Livewire\Concerns\HasChatterActions;
-use FilamentChatter\Models\Activity;
-use FilamentChatter\Models\ActivityType;
-use FilamentChatter\Models\Attachment;
-use FilamentChatter\Models\CannedResponse;
-use FilamentChatter\Models\Follower;
-use FilamentChatter\Models\LinkPreview;
-use FilamentChatter\Models\Message;
-use FilamentChatter\Models\Subtype;
-use FilamentChatter\Models\Template;
-use FilamentChatter\Models\Concerns\InteractsWithChatter;
-use FilamentChatter\Services\ChatterAuthorizer;
-use FilamentChatter\Services\ChatterService;
-use FilamentChatter\Support\ActorRef;
-use FilamentChatter\Support\ChatterChannels;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Contracts\ChatterAssistant;
+use Coolsam\Chatter\Contracts\ChatterTranslator;
+use Coolsam\Chatter\Livewire\Concerns\HasChatterActions;
+use Coolsam\Chatter\Models\Activity;
+use Coolsam\Chatter\Models\ActivityType;
+use Coolsam\Chatter\Models\Attachment;
+use Coolsam\Chatter\Models\CannedResponse;
+use Coolsam\Chatter\Models\Follower;
+use Coolsam\Chatter\Models\LinkPreview;
+use Coolsam\Chatter\Models\Message;
+use Coolsam\Chatter\Models\Subtype;
+use Coolsam\Chatter\Models\Template;
+use Coolsam\Chatter\Models\Concerns\InteractsWithChatter;
+use Coolsam\Chatter\Services\ChatterAuthorizer;
+use Coolsam\Chatter\Services\ChatterService;
+use Coolsam\Chatter\Support\ActorRef;
+use Coolsam\Chatter\Support\ChatterChannels;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
@@ -139,13 +140,9 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
 
         abort_unless(app(ChatterAuthorizer::class)->canView($user, $record), 403);
 
-        $this->mailSubject = \FilamentChatter\Chatter\Chatter::recordLabel($record);
+        $this->mailSubject = \Coolsam\Chatter\Chatter\Chatter::recordLabel($record);
         $this->form->fill(['body' => '']);
         $this->prefillRecipients();
-
-        if (app(ChatterService::class)->configuration($record)?->attachmentsOpen) {
-            $this->mountAction('files');
-        }
     }
 
     public function form(Schema $schema): Schema
@@ -158,6 +155,7 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
     public function render(): View
     {
         [$messages, $hasOlder, $contiguousFloor] = $this->visibleTimeline();
+        [$previewFile, $previewHasPrevious, $previewHasNext] = $this->previewState();
 
         return view('chatter::livewire.panel', [
             'record' => $this->record(),
@@ -171,6 +169,9 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
             'translatorEnabled' => is_string(ChatterSettings::$translator) && ChatterSettings::$translator !== '',
             'broadcasting' => ChatterChannels::broadcastingEnabled(),
             'channel' => ChatterChannels::name($this->record()),
+            'previewFile' => $previewFile,
+            'previewHasPrevious' => $previewHasPrevious,
+            'previewHasNext' => $previewHasNext,
         ]);
     }
 
@@ -512,9 +513,30 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
 
     public function togglePin(int $messageId): void
     {
-        $message = Message::query()->forSubject($this->record())->findOrFail($messageId);
-        abort_unless(app(ChatterAuthorizer::class)->canEditMessage(auth()->user(), $message), 403);
+        $record = $this->record();
+        abort_unless(app(ChatterAuthorizer::class)->canView(auth()->user(), $record), 403);
+        $message = Message::query()->forSubject($record)->findOrFail($messageId);
         app(ChatterService::class)->togglePin($message);
+    }
+
+    public function copyMessageLink(int $messageId): void
+    {
+        $message = Message::query()->forSubject($this->record())->findOrFail($messageId);
+        $id = (int) $message->id;
+
+        $this->js(<<<JS
+            const url = new URL(window.location.href);
+            url.hash = 'message-{$id}';
+            const link = url.toString();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link);
+            }
+        JS);
+
+        Notification::make()
+            ->title('Link copied')
+            ->success()
+            ->send();
     }
 
     public function translate(int $messageId): void
@@ -655,6 +677,53 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
     public function hidePreview(int $previewId): void
     {
         LinkPreview::query()->whereKey($previewId)->update(['hidden' => true]);
+    }
+
+    public function openPreview(int $attachmentId): void
+    {
+        $attachment = $this->findSubjectAttachment($attachmentId);
+
+        if (! $attachment instanceof Attachment || ! $attachment->isPreviewable()) {
+            return;
+        }
+
+        $this->previewId = (int) $attachment->id;
+    }
+
+    public function closePreview(): void
+    {
+        $this->previewId = null;
+    }
+
+    public function showPreviousPreview(): void
+    {
+        $index = $this->previewableIndex();
+
+        if ($index === null || $index <= 0) {
+            return;
+        }
+
+        $previous = $this->previewableFiles()->get($index - 1);
+
+        if ($previous instanceof Attachment) {
+            $this->previewId = (int) $previous->id;
+        }
+    }
+
+    public function showNextPreview(): void
+    {
+        $files = $this->previewableFiles();
+        $index = $this->previewableIndex();
+
+        if ($index === null || $index >= $files->count() - 1) {
+            return;
+        }
+
+        $next = $files->get($index + 1);
+
+        if ($next instanceof Attachment) {
+            $this->previewId = (int) $next->id;
+        }
     }
 
     public function reply(int $messageId): void
@@ -833,6 +902,65 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
             ->where('subject_id', $this->subjectId)
             ->latest()
             ->get();
+    }
+
+    /**
+     * @return Collection<int, Attachment>
+     */
+    protected function previewableFiles(): Collection
+    {
+        return $this->files()
+            ->filter(fn (Attachment $attachment): bool => $attachment->isPreviewable())
+            ->values();
+    }
+
+    protected function findSubjectAttachment(int $attachmentId): ?Attachment
+    {
+        $attachment = Attachment::query()
+            ->where('subject_type', $this->subjectType)
+            ->where('subject_id', $this->subjectId)
+            ->whereKey($attachmentId)
+            ->first();
+
+        return $attachment instanceof Attachment ? $attachment : null;
+    }
+
+    protected function previewableIndex(): ?int
+    {
+        if ($this->previewId === null) {
+            return null;
+        }
+
+        $index = $this->previewableFiles()->search(
+            fn (Attachment $attachment): bool => $attachment->id === $this->previewId,
+        );
+
+        return is_int($index) ? $index : null;
+    }
+
+    /**
+     * @return array{0: ?Attachment, 1: bool, 2: bool}
+     */
+    protected function previewState(): array
+    {
+        if ($this->previewId === null) {
+            return [null, false, false];
+        }
+
+        $previewFile = $this->findSubjectAttachment($this->previewId);
+
+        if (! $previewFile instanceof Attachment || ! $previewFile->isPreviewable()) {
+            return [null, false, false];
+        }
+
+        $index = $this->previewableIndex();
+        $count = $this->previewableFiles()->count();
+
+        return [
+            $previewFile,
+            is_int($index) && $index > 0,
+            is_int($index) && $index < $count - 1,
+        ];
     }
 
     /**

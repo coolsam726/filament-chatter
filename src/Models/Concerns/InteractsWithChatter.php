@@ -2,13 +2,20 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Models\Concerns;
+namespace Coolsam\Chatter\Models\Concerns;
 
-use FilamentChatter\Chatter\ChatterContext;
-use FilamentChatter\Chatter\ChatterThread;
-use FilamentChatter\Services\ChatterService;
+use Coolsam\Chatter\Chatter\ChatterContext;
+use Coolsam\Chatter\Chatter\ChatterThread;
+use Coolsam\Chatter\Services\ChatterService;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Boots create / update observers that write this model's own chatter
+ * tracking (logCreated, track(), trackRelation() FK labels, etc.).
+ *
+ * Related hasMany lines are tracked from the *parent* Chatter config via
+ * trackRelations() — child models do not need this trait for that.
+ */
 trait InteractsWithChatter
 {
     public static function bootInteractsWithChatter(): void

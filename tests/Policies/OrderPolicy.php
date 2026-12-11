@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Policies;
+namespace Coolsam\Chatter\Tests\Policies;
 
-use FilamentChatter\Tests\Models\Order;
-use FilamentChatter\Tests\Models\User;
+use Coolsam\Chatter\Tests\Models\Order;
+use Coolsam\Chatter\Tests\Models\User;
 
 class OrderPolicy
 {

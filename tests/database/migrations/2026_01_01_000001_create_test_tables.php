@@ -49,6 +49,15 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        Schema::create('order_items', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
+            $table->string('name');
+            $table->unsignedInteger('quantity')->default(1);
+            $table->decimal('unit_price', 12, 2)->nullable();
+            $table->timestamps();
+        });
+
         Schema::create('notifications', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('type');
@@ -62,6 +71,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('notifications');
+        Schema::dropIfExists('order_items');
         Schema::dropIfExists('orders');
         Schema::dropIfExists('tickets');
         Schema::dropIfExists('projects');

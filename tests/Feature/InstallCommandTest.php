@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Feature;
+namespace Coolsam\Chatter\Tests\Feature;
 
-use FilamentChatter\Console\InstallCommand;
-use FilamentChatter\Tests\TestCase;
+use Coolsam\Chatter\Console\InstallCommand;
+use Coolsam\Chatter\Tests\TestCase;
 use Illuminate\Support\Facades\Artisan;
 
 class InstallCommandTest extends TestCase

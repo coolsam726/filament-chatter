@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Filament\Resources\ActivityTypes;
+namespace Coolsam\Chatter\Filament\Resources\ActivityTypes;
 
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -16,8 +16,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FilamentChatter\Filament\Resources\ActivityTypes\Pages\ListActivityTypes;
-use FilamentChatter\Models\ActivityType;
+use Coolsam\Chatter\Filament\Resources\ActivityTypes\Pages\ListActivityTypes;
+use Coolsam\Chatter\Models\ActivityType;
 
 class ActivityTypeResource extends Resource
 {

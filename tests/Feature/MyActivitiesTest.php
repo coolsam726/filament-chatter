@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Feature;
+namespace Coolsam\Chatter\Tests\Feature;
 
 use Filament\Facades\Filament;
-use FilamentChatter\Filament\Pages\MyActivities;
-use FilamentChatter\Tests\Models\Order;
-use FilamentChatter\Tests\Models\User;
-use FilamentChatter\Tests\TestCase;
+use Coolsam\Chatter\Filament\Pages\MyActivities;
+use Coolsam\Chatter\Tests\Models\Order;
+use Coolsam\Chatter\Tests\Models\User;
+use Coolsam\Chatter\Tests\TestCase;
 use Livewire\Livewire;
 
 class MyActivitiesTest extends TestCase

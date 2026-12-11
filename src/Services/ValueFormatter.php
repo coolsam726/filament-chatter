@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Services;
+namespace Coolsam\Chatter\Services;
 
 use BackedEnum;
 use Carbon\CarbonInterface;
 use DateTimeInterface;
-use FilamentChatter\Chatter\Chatter;
+use Coolsam\Chatter\Chatter\Chatter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;

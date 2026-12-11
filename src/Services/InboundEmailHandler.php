@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Services;
+namespace Coolsam\Chatter\Services;
 
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Models\Alias;
-use FilamentChatter\Models\Message;
-use FilamentChatter\Support\ActorRef;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Models\Alias;
+use Coolsam\Chatter\Models\Message;
+use Coolsam\Chatter\Support\ActorRef;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 

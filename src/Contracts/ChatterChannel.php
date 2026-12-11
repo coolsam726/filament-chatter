@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Contracts;
+namespace Coolsam\Chatter\Contracts;
 
-use FilamentChatter\Models\Message;
+use Coolsam\Chatter\Models\Message;
 use Illuminate\Database\Eloquent\Model;
 
 interface ChatterChannel

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Http\Controllers;
+namespace Coolsam\Chatter\Http\Controllers;
 
-use FilamentChatter\Chatter\ChatterRegistry;
-use FilamentChatter\Models\Message;
-use FilamentChatter\Support\ActorRef;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Models\Message;
+use Coolsam\Chatter\Support\ActorRef;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

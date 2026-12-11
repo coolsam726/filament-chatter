@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Actions;
+namespace Coolsam\Chatter\Actions;
 
 use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Model;

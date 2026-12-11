@@ -32,22 +32,38 @@
         class="fc-scroll"
         data-has-older="{{ $hasOlder ? '1' : '0' }}"
         x-data="{
-            loadOlder() {
-                const scroller = this.$el;
-                if (scroller.dataset.loading === '1' || scroller.dataset.hasOlder !== '1' || scroller.dataset.suspendLoad === '1') {
+            scroller() {
+                // Timeline body is the only scroller in the split column.
+                return this.$el;
+            },
+            toolbar() {
+                return this.$el.closest('.fc-panel')?.querySelector(':scope > .fc-toolbar') ?? null;
+            },
+            syncAffixed() {
+                const toolbar = this.toolbar();
+                if (! toolbar) {
                     return;
                 }
+                toolbar.classList.toggle('is-affixed', this.$el.scrollTop > 0);
+            },
+            loadOlder() {
+                const thread = this.$el;
+                if (thread.dataset.loading === '1' || thread.dataset.hasOlder !== '1' || thread.dataset.suspendLoad === '1') {
+                    return;
+                }
+                const scroller = this.scroller();
                 const top = scroller.scrollTop;
                 const page = window.scrollY;
                 const inner = scroller.scrollHeight > scroller.clientHeight + 1;
-                scroller.dataset.loading = '1';
+                thread.dataset.loading = '1';
                 $wire.loadOlder().then(() => {
                     if (inner) {
                         scroller.scrollTop = top;
                     } else {
                         window.scrollTo(0, page);
                     }
-                    scroller.dataset.loading = '0';
+                    thread.dataset.loading = '0';
+                    this.syncAffixed();
                 });
             },
             nearOlder() {
@@ -55,24 +71,34 @@
                 if (! sentinel) {
                     return false;
                 }
+                const scroller = this.scroller();
                 const rect = sentinel.getBoundingClientRect();
-                const inner = this.$el.scrollHeight > this.$el.clientHeight + 1;
-                const top = inner ? this.$el.getBoundingClientRect().top : 0;
-                const bottom = inner ? this.$el.getBoundingClientRect().bottom : window.innerHeight;
+                const inner = scroller.scrollHeight > scroller.clientHeight + 1;
+                const top = inner ? scroller.getBoundingClientRect().top : 0;
+                const bottom = inner ? scroller.getBoundingClientRect().bottom : window.innerHeight;
                 return rect.top <= bottom + 140 && rect.bottom >= top;
             }
         }"
-        x-on:scroll.passive="if (nearOlder()) loadOlder()"
+        x-on:scroll.passive="syncAffixed(); if (nearOlder()) loadOlder()"
         x-init="
-            const handler = () => { if (nearOlder()) loadOlder() };
-            window.addEventListener('scroll', handler, { passive: true });
-            $el.addEventListener('alpine:destroy', () => window.removeEventListener('scroll', handler));
+            syncAffixed();
+            const split = $el.closest('.fc-split-chatter');
+            const onWindowScroll = () => { if (nearOlder()) loadOlder() };
+            // Below lg / portal: page may scroll when .fc-scroll is not clipped.
+            if (! split) {
+                window.addEventListener('scroll', onWindowScroll, { passive: true });
+            }
+            $el.addEventListener('alpine:destroy', () => {
+                if (! split) {
+                    window.removeEventListener('scroll', onWindowScroll);
+                }
+            });
         "
     >
         @if ($pinned->isNotEmpty())
             <section class="fc-pinned">
                 @foreach ($pinned as $message)
-                    <button type="button" wire:click="focusMessage({{ $message->id }})">Pinned: {{ \Illuminate\Support\Str::limit(trim(strip_tags($message->body)), 80) }}</button>
+                    <button type="button" wire:click="focusMessage({{ $message->id }})">Starred: {{ \Illuminate\Support\Str::limit(trim(strip_tags($message->body)), 80) }}</button>
                 @endforeach
             </section>
         @endif
@@ -141,13 +167,19 @@
                     $historyVerb = $isSystem ? $message->historyVerb() : '';
                     $authorName = $message->authorName();
                     $systemAuthor = ! ($message->author instanceof \Illuminate\Database\Eloquent\Model)
-                        && ($message->kind === 'system' || $authorName === \FilamentChatter\Chatter\ChatterSettings::$systemAuthor);
+                        && ($message->kind === 'system' || $authorName === \Coolsam\Chatter\Chatter\ChatterSettings::$systemAuthor);
                     $isMail = $this->messageIsExternal($message);
                     $isInternalComment = $message->kind === 'comment' && (bool) ($message->subtype?->internal);
                 @endphp
 
                 @if ($activityEvent)
-                    <li id="message-{{ $message->id }}" wire:key="message-{{ $message->id }}" @class(['fc-event', 'is-activity', 'is-'.$activityEvent['state'], 'is-jump' => (int) $jumpTo === (int) $message->id])>
+                    <li
+                        id="message-{{ $message->id }}"
+                        wire:key="message-{{ $message->id }}"
+                        x-data="{ actionsOpen: false }"
+                        @class(['fc-event', 'is-activity', 'is-'.$activityEvent['state'], 'is-jump' => (int) $jumpTo === (int) $message->id])
+                        :class="{ 'is-actions-open': actionsOpen }"
+                    >
                         <div class="fc-entry">
                             @include('chatter::components.avatar', ['name' => $authorName, 'system' => $systemAuthor])
                             <div class="fc-entry-main">
@@ -157,6 +189,7 @@
                                     @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
                                         <span class="fc-warning is-failed">Delivery failed</span>
                                     @endif
+                                    @include('chatter::components.message-actions', ['message' => $message])
                                 </header>
                                 <div class="fc-event-line">
                                     <p class="fc-event-verb">{{ $activityEvent['type'] }}</p>
@@ -165,14 +198,29 @@
                                 @if ($activityEvent['showSummary'])
                                     <p class="fc-event-summary fc-clamp" title="{{ $activityEvent['summary'] }}">{{ $activityEvent['summary'] }}</p>
                                 @endif
+                                @if ($activityEvent['showNote'])
+                                    <div class="fc-event-original-note">
+                                        <span class="fc-event-original-note-label">Original note:</span>
+                                        <div class="fc-event-note fc-event-note-body" @if (filled($activityEvent['note'])) title="{{ $activityEvent['note'] }}" @endif>
+                                            {!! $activityEvent['noteHtml'] !!}
+                                        </div>
+                                    </div>
+                                @endif
                                 @if ($activityEvent['showFeedback'])
                                     <p class="fc-event-note fc-clamp" title="{{ $activityEvent['feedback'] }}">{{ $activityEvent['feedback'] }}</p>
                                 @endif
+                                @include('chatter::components.message-reactions', ['message' => $message])
                             </div>
                         </div>
                     </li>
                 @elseif ($isSystem)
-                    <li id="message-{{ $message->id }}" wire:key="message-{{ $message->id }}" @class(['fc-event', 'is-tracking' => $trackingChanges !== [], 'is-jump' => (int) $jumpTo === (int) $message->id])>
+                    <li
+                        id="message-{{ $message->id }}"
+                        wire:key="message-{{ $message->id }}"
+                        x-data="{ actionsOpen: false }"
+                        @class(['fc-event', 'is-tracking' => $trackingChanges !== [], 'is-jump' => (int) $jumpTo === (int) $message->id])
+                        :class="{ 'is-actions-open': actionsOpen }"
+                    >
                         <div class="fc-entry">
                             @include('chatter::components.avatar', ['name' => $authorName, 'system' => $systemAuthor])
                             <div class="fc-entry-main">
@@ -182,6 +230,7 @@
                                     @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
                                         <span class="fc-warning is-failed">Delivery failed</span>
                                     @endif
+                                    @include('chatter::components.message-actions', ['message' => $message])
                                 </header>
                                 <p class="fc-event-verb" title="{{ $historyVerb }}">{{ $historyVerb }}</p>
                                 @if ($trackingChanges !== [])
@@ -206,11 +255,18 @@
                                         @endforeach
                                     </ul>
                                 @endif
+                                @include('chatter::components.message-reactions', ['message' => $message])
                             </div>
                         </div>
                     </li>
                 @else
-                    <li id="message-{{ $message->id }}" wire:key="message-{{ $message->id }}" @class(['fc-message', 'is-jump' => (int) $jumpTo === (int) $message->id, 'is-note' => $message->kind === 'note', 'is-mail' => $isMail, 'is-internal' => $isInternalComment])>
+                    <li
+                        id="message-{{ $message->id }}"
+                        wire:key="message-{{ $message->id }}"
+                        x-data="{ actionsOpen: false }"
+                        @class(['fc-message', 'is-jump' => (int) $jumpTo === (int) $message->id, 'is-note' => $message->kind === 'note', 'is-mail' => $isMail, 'is-internal' => $isInternalComment])
+                        :class="{ 'is-actions-open': actionsOpen }"
+                    >
                         <div class="fc-entry">
                             @include('chatter::components.avatar', ['name' => $authorName, 'system' => $systemAuthor])
                             <div class="fc-entry-main">
@@ -236,6 +292,7 @@
                                     @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
                                         <span class="fc-warning is-failed">Delivery failed</span>
                                     @endif
+                                    @include('chatter::components.message-actions', ['message' => $message])
                                 </header>
                                 @if ($isMail)
                                     <div class="fc-mail-card">
@@ -265,25 +322,7 @@
                                         @endforeach
                                     </div>
                                 @endif
-                                <div class="fc-message-actions">
-                                    @php
-                                        $reactionGroups = $message->reactions->groupBy('emoji');
-                                        $likeCount = $reactionGroups->get('👍', collect())->count();
-                                    @endphp
-                                    @foreach ($reactionGroups as $emoji => $rows)
-                                        @continue($emoji === '👍')
-                                        <button type="button" wire:click="toggleReaction({{ $message->id }}, @js($emoji))">{{ $emoji }} {{ $rows->count() }}</button>
-                                    @endforeach
-                                    <button type="button" wire:click="toggleReaction({{ $message->id }}, 'like')" aria-label="Like">{{ $likeCount > 0 ? '👍 '.$likeCount : '👍' }}</button>
-                                    <button type="button" wire:click="reply({{ $message->id }})">Reply</button>
-                                    <button type="button" wire:click="forward({{ $message->id }})">Forward</button>
-                                    <button type="button" wire:click="togglePin({{ $message->id }})">{{ $message->pinned_at ? 'Unpin' : 'Pin' }}</button>
-                                    @if ($translatorEnabled)
-                                        <button type="button" wire:click="translate({{ $message->id }})">Translate</button>
-                                    @endif
-                                    <button type="button" wire:click="$set('editingId', {{ $message->id }})">Edit</button>
-                                    <button type="button" wire:click="deleteMessage({{ $message->id }})">Delete</button>
-                                </div>
+                                @include('chatter::components.message-reactions', ['message' => $message])
                                 @if ($editingId === $message->id)
                                     <div class="fc-edit">
                                         <textarea wire:model="editBody">{{ strip_tags($message->body) }}</textarea>
@@ -303,6 +342,8 @@
         </ol>
     </div>
     </div>
+
+    @include('chatter::components.preview')
 
     {{-- Outside .fc-panel; action-modal override teleports past .fi-layout overflow-x-clip. --}}
     <x-filament-actions::modals />

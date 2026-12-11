@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Console;
+namespace Coolsam\Chatter\Console;
 
-use FilamentChatter\Chatter\Chatter;
+use Coolsam\Chatter\Chatter\Chatter;
 use Illuminate\Console\Command;
 
 class IngestEmailCommand extends Command

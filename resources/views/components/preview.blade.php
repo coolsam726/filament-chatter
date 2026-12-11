@@ -1,4 +1,4 @@
-@if (($previewFile ?? null) instanceof \FilamentChatter\Models\Attachment)
+@if (($previewFile ?? null) instanceof \Coolsam\Chatter\Models\Attachment)
     <div
         class="fc-file-preview"
         role="dialog"
@@ -29,7 +29,7 @@
                 @elseif ($previewFile->isPdf())
                     <iframe
                         class="fc-file-preview-frame"
-                        src="{{ route('chatter.attachments.preview', $previewFile) }}"
+                        src="{{ route('chatter.attachments.preview', $previewFile) }}#toolbar=1"
                         title="{{ $previewFile->name }}"
                     ></iframe>
                 @elseif ($previewFile->isPlainText())

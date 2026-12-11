@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter;
+namespace Coolsam\Chatter;
 
 use Closure;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Filament\Support\Assets\Css;
 use Filament\View\PanelsRenderHook;
-use FilamentChatter\Chatter\ChatterRegistry;
-use FilamentChatter\Chatter\ChatterSettings;
-use FilamentChatter\Filament\Pages\MyActivities;
-use FilamentChatter\Filament\Resources\ActivityTypes\ActivityTypeResource;
-use FilamentChatter\Filament\Resources\Aliases\AliasResource;
-use FilamentChatter\Filament\Resources\Blacklists\BlacklistResource;
-use FilamentChatter\Filament\Resources\CannedResponses\CannedResponseResource;
-use FilamentChatter\Filament\Resources\Templates\TemplateResource;
-use FilamentChatter\Widgets\ChatterActivityWidget;
+use Coolsam\Chatter\Chatter\ChatterRegistry;
+use Coolsam\Chatter\Chatter\ChatterSettings;
+use Coolsam\Chatter\Filament\Pages\AuditLog;
+use Coolsam\Chatter\Filament\Pages\MyActivities;
+use Coolsam\Chatter\Filament\Resources\ActivityTypes\ActivityTypeResource;
+use Coolsam\Chatter\Filament\Resources\Aliases\AliasResource;
+use Coolsam\Chatter\Filament\Resources\Blacklists\BlacklistResource;
+use Coolsam\Chatter\Filament\Resources\CannedResponses\CannedResponseResource;
+use Coolsam\Chatter\Filament\Resources\Templates\TemplateResource;
 use Filament\Support\Facades\FilamentView;
 
 class ChatterPlugin implements Plugin
@@ -155,7 +155,7 @@ class ChatterPlugin implements Plugin
         $panel->assets([
             Css::make('filament-chatter', static::stylesheetPath())
                 ->html(fn (): string => '<link href="'.e(static::stylesheetHref()).'" rel="stylesheet" data-navigate-track />'),
-        ], 'filamentchatter/filament-chatter');
+        ], 'coolsam/filament-chatter');
 
         $userModel = config('auth.providers.users.model');
 
@@ -174,8 +174,10 @@ class ChatterPlugin implements Plugin
         }
 
         $panel
-            ->pages([MyActivities::class])
-            ->widgets([ChatterActivityWidget::class]);
+            ->pages([
+                MyActivities::class,
+                AuditLog::class,
+            ]);
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::GLOBAL_SEARCH_AFTER,

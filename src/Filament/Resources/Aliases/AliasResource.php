@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Filament\Resources\Aliases;
+namespace Coolsam\Chatter\Filament\Resources\Aliases;
 
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -15,8 +15,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use FilamentChatter\Filament\Resources\Aliases\Pages\ListAliases;
-use FilamentChatter\Models\Alias;
+use Coolsam\Chatter\Filament\Resources\Aliases\Pages\ListAliases;
+use Coolsam\Chatter\Models\Alias;
 
 class AliasResource extends Resource
 {

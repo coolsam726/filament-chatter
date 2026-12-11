@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace FilamentChatter\Tests\Providers;
+namespace Coolsam\Chatter\Tests\Providers;
 
 use Filament\Panel;
 use Filament\PanelProvider;
-use FilamentChatter\ChatterPlugin;
-use FilamentChatter\Tests\Resources\OrderResource;
-use FilamentChatter\Tests\Resources\TicketResource;
+use Coolsam\Chatter\ChatterPlugin;
+use Coolsam\Chatter\Tests\Resources\OrderResource;
+use Coolsam\Chatter\Tests\Resources\TicketResource;
 
 class AdminPanelProvider extends PanelProvider
 {
