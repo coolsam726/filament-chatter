@@ -8,6 +8,7 @@ use Filament\Facades\Filament;
 use FilamentChatter\Chatter\ChatterRegistry;
 use FilamentChatter\Chatter\ChatterSettings;
 use FilamentChatter\Console\IngestEmailCommand;
+use FilamentChatter\Console\InstallCommand;
 use FilamentChatter\Console\PostScheduledMessagesCommand;
 use FilamentChatter\Livewire\ChatterPanel;
 use FilamentChatter\Services\ChatterAuthorizer;
@@ -30,8 +31,9 @@ class ChatterServiceProvider extends PackageServiceProvider
             ->hasConfigFile('chatter')
             ->hasViews('chatter')
             ->hasTranslations()
-            ->hasMigrations()
+            ->discoversMigrations()
             ->hasCommands([
+                InstallCommand::class,
                 PostScheduledMessagesCommand::class,
                 IngestEmailCommand::class,
             ]);
@@ -44,6 +46,15 @@ class ChatterServiceProvider extends PackageServiceProvider
         }
 
         ChatterSettings::$mailDomain = ChatterSettings::$mailDomain ?: config('chatter.mail_domain');
+
+        // Prepend so filament-actions::action-modal uses teleport="body", escaping
+        // .fi-layout overflow-x-clip (layout box starts below the topbar).
+        $this->callAfterResolving('view', function ($view): void {
+            $view->prependNamespace(
+                'filament-actions',
+                dirname(__DIR__).'/resources/views/filament-actions',
+            );
+        });
 
         Livewire::component('filament-chatter.panel', ChatterPanel::class);
 

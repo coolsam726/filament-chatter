@@ -32,7 +32,6 @@ class MyActivities extends Page implements HasTable
     {
         return $table
             ->query(fn (): Builder => Activity::query()
-                ->open()
                 ->when(auth()->user(), function (Builder $query, $user): void {
                     $query->where('assignee_type', $user->getMorphClass())
                         ->where('assignee_id', $user->getKey());
@@ -41,6 +40,7 @@ class MyActivities extends Page implements HasTable
             ->columns([
                 TextColumn::make('summary')->label('Title'),
                 TextColumn::make('type.name')->label('Type'),
+                TextColumn::make('status')->badge(),
                 TextColumn::make('due_at')->dateTime()->sortable(),
                 TextColumn::make('subject_type')->label('Record'),
             ])

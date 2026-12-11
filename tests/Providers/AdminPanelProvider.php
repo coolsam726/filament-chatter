@@ -8,6 +8,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use FilamentChatter\ChatterPlugin;
 use FilamentChatter\Tests\Resources\OrderResource;
+use FilamentChatter\Tests\Resources\TicketResource;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -20,6 +21,7 @@ class AdminPanelProvider extends PanelProvider
             ->plugin(ChatterPlugin::make())
             ->resources([
                 OrderResource::class,
+                TicketResource::class,
             ]);
     }
 }

@@ -8,7 +8,6 @@ use Closure;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Filament\Support\Assets\Css;
-use Filament\Support\Facades\FilamentAsset;
 use Filament\View\PanelsRenderHook;
 use FilamentChatter\Chatter\ChatterRegistry;
 use FilamentChatter\Chatter\ChatterSettings;
@@ -135,10 +134,27 @@ class ChatterPlugin implements Plugin
         return $this;
     }
 
+    public static function stylesheetPath(): string
+    {
+        return dirname(__DIR__).'/resources/css/chatter.css';
+    }
+
+    public static function stylesheetHref(): string
+    {
+        $path = static::stylesheetPath();
+        $version = is_file($path) ? (string) filemtime($path) : '1';
+
+        return route('filament-chatter.styles').'?v='.$version;
+    }
+
     public function register(Panel $panel): void
     {
-        FilamentAsset::register([
-            Css::make('filament-chatter', __DIR__.'/../resources/css/chatter.css'),
+        // Filament copies Css assets into public/ only when `filament:assets` runs,
+        // so a host keeps serving the previous file after this stylesheet changes.
+        // The link reads the package file on each request instead.
+        $panel->assets([
+            Css::make('filament-chatter', static::stylesheetPath())
+                ->html(fn (): string => '<link href="'.e(static::stylesheetHref()).'" rel="stylesheet" data-navigate-track />'),
         ], 'filamentchatter/filament-chatter');
 
         $userModel = config('auth.providers.users.model');

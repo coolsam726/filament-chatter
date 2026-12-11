@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FilamentChatter\Tests\Feature;
+
+use Filament\Facades\Filament;
+use FilamentChatter\Filament\Pages\MyActivities;
+use FilamentChatter\Tests\Models\Order;
+use FilamentChatter\Tests\Models\User;
+use FilamentChatter\Tests\TestCase;
+use Livewire\Livewire;
+
+class MyActivitiesTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Filament::bootCurrentPanel();
+    }
+
+    public function test_my_activities_lists_activities_for_the_signed_in_user(): void
+    {
+        $owner = User::query()->create([
+            'name' => 'Owner',
+            'email' => 'owner@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $someoneElse = User::query()->create([
+            'name' => 'Someone Else',
+            'email' => 'else@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $order = Order::query()->create(['reference' => 'SO-ACT', 'status' => 'draft']);
+
+        $this->actingAs($owner);
+
+        $open = $order->chatter()->scheduleActivity('todo', due: now()->addDay(), summary: 'Follow up with the customer');
+        $onThread = $order->chatter()->scheduleActivity('todo', due: now(), summary: 'To-do');
+        $order->chatter()->completeActivity($onThread, 'Done');
+        $onThread->refresh();
+        $assignedAway = $order->chatter()->scheduleActivity(
+            'call',
+            due: now()->addDay(),
+            assignee: $someoneElse,
+            summary: 'Call assigned to someone else',
+        );
+
+        $this->assertSame($owner->getMorphClass(), $open->assignee_type);
+        $this->assertSame($owner->getKey(), $open->assignee_id);
+        $this->assertSame('done', $onThread->status);
+        $this->assertTrue(
+            $order->chatter()->messages($owner)->whereKey($onThread->message_id)->exists(),
+        );
+
+        $listed = Livewire::test(MyActivities::class)
+            ->instance()
+            ->getFilteredSortedTableQuery()
+            ->pluck('id');
+
+        $this->assertTrue($listed->contains($open->id));
+        $this->assertTrue($listed->contains($onThread->id));
+        $this->assertFalse($listed->contains($assignedAway->id));
+
+        Livewire::test(MyActivities::class)
+            ->assertCanSeeTableRecords([$open, $onThread])
+            ->assertCanNotSeeTableRecords([$assignedAway])
+            ->assertSee('Follow up with the customer')
+            ->assertSee('To-do')
+            ->assertDontSee('Call assigned to someone else');
+    }
+}

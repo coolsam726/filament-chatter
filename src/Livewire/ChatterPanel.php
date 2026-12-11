@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace FilamentChatter\Livewire;
 
 use Carbon\Carbon;
-use Filament\Forms\Components\RichEditor;
-use Filament\Forms\Components\RichEditor\MentionProvider;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
 use FilamentChatter\Chatter\ChatterSettings;
 use FilamentChatter\Contracts\ChatterAssistant;
 use FilamentChatter\Contracts\ChatterTranslator;
+use FilamentChatter\Livewire\Concerns\HasChatterActions;
 use FilamentChatter\Models\Activity;
 use FilamentChatter\Models\ActivityType;
 use FilamentChatter\Models\Attachment;
@@ -27,17 +28,18 @@ use FilamentChatter\Services\ChatterAuthorizer;
 use FilamentChatter\Services\ChatterService;
 use FilamentChatter\Support\ActorRef;
 use FilamentChatter\Support\ChatterChannels;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 
-class ChatterPanel extends Component implements HasSchemas
+class ChatterPanel extends Component implements HasActions, HasSchemas
 {
+    use HasChatterActions;
+    use InteractsWithActions;
     use InteractsWithSchemas;
-    use WithFileUploads;
 
     #[Locked]
     public string $subjectType = '';
@@ -55,11 +57,15 @@ class ChatterPanel extends Component implements HasSchemas
 
     public string $mode = 'message';
 
+    public bool $composerOpen = true;
+
+    public bool $activityDialog = false;
+
+    public string $tab = 'message';
+
     public bool $expanded = false;
 
     public string $search = '';
-
-    public bool $showFiles = false;
 
     public ?int $editingId = null;
 
@@ -86,8 +92,6 @@ class ChatterPanel extends Component implements HasSchemas
 
     public ?int $replyTo = null;
 
-    public bool $showActivity = false;
-
     public string $activityType = 'todo';
 
     public string $activitySummary = '';
@@ -111,6 +115,19 @@ class ChatterPanel extends Component implements HasSchemas
 
     public ?int $jumpTo = null;
 
+    public ?int $previewId = null;
+
+    /**
+     * Oldest id of the contiguous latest-first pages already requested.
+     * Null means only the latest page is loaded.
+     */
+    #[Locked]
+    public ?int $oldestLoadedId = null;
+
+    private const PAGE_SIZE = 20;
+
+    private const JUMP_WINDOW = 10;
+
     public function mount(string $subjectType, int | string $subjectId, bool $portal = false): void
     {
         $this->subjectType = $subjectType;
@@ -122,84 +139,85 @@ class ChatterPanel extends Component implements HasSchemas
 
         abort_unless(app(ChatterAuthorizer::class)->canView($user, $record), 403);
 
-        $this->showFiles = (bool) app(ChatterService::class)->configuration($record)?->attachmentsOpen;
         $this->mailSubject = \FilamentChatter\Chatter\Chatter::recordLabel($record);
         $this->form->fill(['body' => '']);
         $this->prefillRecipients();
+
+        if (app(ChatterService::class)->configuration($record)?->attachmentsOpen) {
+            $this->mountAction('files');
+        }
     }
 
     public function form(Schema $schema): Schema
     {
         return $schema
-            ->components([
-                RichEditor::make('body')
-                    ->hiddenLabel()
-                    ->placeholder($this->mode === 'note' ? 'Log an internal note' : 'Send a message')
-                    ->mentions(fn (): array => [
-                        MentionProvider::make('@')->getSearchResultsUsing(fn (string $search): array => $this->mentionResults($search)),
-                        MentionProvider::make('#')->getSearchResultsUsing(fn (string $search): array => $this->channelResults($search)),
-                    ]),
-            ])
+            ->components([])
             ->statePath('data');
     }
 
     public function render(): View
     {
+        [$messages, $hasOlder, $contiguousFloor] = $this->visibleTimeline();
+
         return view('chatter::livewire.panel', [
             'record' => $this->record(),
-            'messages' => $this->threadMessages(),
+            'messages' => $messages,
+            'hasOlder' => $hasOlder,
+            'contiguousFloor' => $contiguousFloor,
             'pinned' => $this->threadMessages()->whereNotNull('pinned_at')->get(),
             'activities' => $this->openActivities(),
-            'files' => $this->files(),
-            'followers' => $this->portal ? collect() : $this->record()->chatter()->followers(),
-            'followerRows' => $this->portal ? collect() : Follower::query()->forSubject($this->record())->with('actor', 'subtypes')->get(),
-            'subtypes' => $this->subscriptionSubtypes(),
-            'suggestions' => $this->record()->chatter()->suggestedRecipients(),
-            'templates' => Template::query()->whereIn('subject_type', [$this->subjectType, ''])->orderBy('name')->get(),
-            'canned' => CannedResponse::query()->forSubject($this->subjectType)->get(),
-            'activityTypes' => ActivityType::query()->where('active', true)->whereIn('subject_type', [$this->subjectType, ''])->orderBy('name')->get(),
-            'following' => $this->isFollowing(),
-            'blacklistWarnings' => app(ChatterService::class)->blacklistedEmails(ActorRef::manyFind([...$this->to, ...$this->cc])),
-            'canNote' => ! $this->portal && app(ChatterAuthorizer::class)->canPostNote(auth()->user(), $this->record()),
-            'canPost' => $this->portal
-                ? app(ChatterAuthorizer::class)->canView(auth()->user(), $this->record())
-                : app(ChatterAuthorizer::class)->canPost(auth()->user(), $this->record()),
-            'assistantEnabled' => is_string(ChatterSettings::$assistant) && ChatterSettings::$assistant !== '',
+            'canNote' => $this->canUseInternalComposer(),
+            'canPost' => $this->canUseComposer(),
             'translatorEnabled' => is_string(ChatterSettings::$translator) && ChatterSettings::$translator !== '',
             'broadcasting' => ChatterChannels::broadcastingEnabled(),
             'channel' => ChatterChannels::name($this->record()),
-            'searchHits' => $this->searchHits(),
         ]);
     }
 
     public function send(): void
     {
         $record = $this->record();
-        $body = (string) ($this->form->getState()['body'] ?? '');
+        $body = (string) (is_array($this->data) ? ($this->data['body'] ?? '') : '');
         $parent = $this->replyTo ? Message::query()->find($this->replyTo) : null;
         $scheduled = filled($this->scheduledAt) ? Carbon::parse($this->scheduledAt) : null;
-        $recipients = ActorRef::manyFind($this->to);
-        $cc = ActorRef::manyFind($this->cc);
 
         if ($this->portal) {
             abort_unless(app(ChatterAuthorizer::class)->canView(auth()->user(), $record), 403);
         }
 
+        // External is a public comment on the discussions subtype, so follower
+        // mail uses the existing fan-out. Internal is a comment on the internal
+        // note subtype: staff can read it, and customers are not mailed.
+        // Note stays kind note.
         if ($this->mode === 'note' && ! $this->portal) {
-            $record->chatter()->note($body, recipients: $recipients, attachments: $this->uploads);
+            $record->chatter()->note($body, attachments: $this->uploads);
+        } elseif ($this->mode === 'internal' && ! $this->portal) {
+            $record->chatter()->post(
+                $body,
+                recipients: $this->internalStaffRecipients(),
+                attachments: $this->uploads,
+                kind: 'comment',
+                subtype: 'note',
+            );
         } else {
             $record->chatter()->post(
                 $body,
-                recipients: $recipients,
+                recipients: ActorRef::manyFind($this->to),
                 attachments: $this->uploads,
                 subject: $this->mailSubject,
-                cc: $cc,
+                cc: ActorRef::manyFind($this->cc),
                 parent: $parent,
                 scheduledAt: $scheduled,
+                kind: 'comment',
                 authorize: ! $this->portal,
             );
         }
 
+        if (! is_array($this->data)) {
+            $this->data = [];
+        }
+
+        $this->data['body'] = '';
         $this->form->fill(['body' => '']);
         $this->uploads = [];
         $this->scheduledAt = null;
@@ -210,15 +228,163 @@ class ChatterPanel extends Component implements HasSchemas
 
     public function setMode(string $mode): void
     {
-        if ($mode === 'note' && ($this->portal || ! app(ChatterAuthorizer::class)->canPostNote(auth()->user(), $this->record()))) {
+        if ($mode === 'external') {
+            $mode = 'message';
+        }
+
+        if (! in_array($mode, ['message', 'internal', 'note'], true)) {
+            return;
+        }
+
+        if (in_array($mode, ['note', 'internal'], true) && ($this->portal || ! app(ChatterAuthorizer::class)->canPostNote(auth()->user(), $this->record()))) {
             return;
         }
 
         $this->mode = $mode;
+        $this->tab = 'message';
+        $this->composerOpen = true;
+        $this->activityDialog = false;
 
         if ($mode === 'message') {
             $this->prefillRecipients();
         }
+    }
+
+    public function openMode(string $mode): void
+    {
+        if ($mode === 'external') {
+            $mode = 'message';
+        }
+
+        // External and Internal are composer modes. Clicking the open mode
+        // keeps the form up; it does not collapse it.
+        if ($this->composerOpen && $this->tab === 'message' && $this->mode === $mode && ! $this->activityDialog) {
+            return;
+        }
+
+        $this->setMode($mode);
+    }
+
+    public function selectTab(string $tab): void
+    {
+        if (! in_array($tab, $this->availableTabs(), true)) {
+            return;
+        }
+
+        $this->tab = $tab;
+        $this->activityDialog = $tab === 'activities';
+
+        if ($tab === 'activities') {
+            $this->prepareActivity();
+            $this->composerOpen = false;
+        }
+    }
+
+    public function toggleTool(string $tab): void
+    {
+        if (! in_array($tab, ['search', 'following', 'files'], true)) {
+            return;
+        }
+
+        if ($this->tab === $tab) {
+            $this->tab = 'message';
+
+            return;
+        }
+
+        $this->selectTab($tab);
+    }
+
+    public function discardActivity(): void
+    {
+        $this->activityDialog = false;
+        $this->activitySummary = '';
+        $this->activityNote = '';
+        $this->activityDue = null;
+
+        if ($this->tab === 'activities') {
+            $this->tab = 'message';
+        }
+
+        $this->composerOpen = true;
+    }
+
+    public function selectActivityType(string $key): void
+    {
+        $type = ActivityType::query()
+            ->where('key', $key)
+            ->where('active', true)
+            ->whereIn('subject_type', [$this->subjectType, ''])
+            ->first();
+
+        if (! $type instanceof ActivityType) {
+            return;
+        }
+
+        $previous = ActivityType::findFor($this->activityType, $this->subjectType);
+        $this->activityType = $type->key;
+
+        if (trim($this->activitySummary) === '' || $this->activitySummary === $previous?->name) {
+            $this->activitySummary = (string) $type->name;
+        }
+    }
+
+    public function removeTo(int $index): void
+    {
+        $rows = array_values($this->to);
+        unset($rows[$index]);
+        $this->to = array_values($rows);
+    }
+
+    public function addTo(string $value): void
+    {
+        if (! str_contains($value, '|')) {
+            return;
+        }
+
+        [$type, $id] = explode('|', $value, 2);
+
+        foreach ($this->to as $row) {
+            if (($row['type'] ?? null) === $type && (string) ($row['id'] ?? '') === (string) $id) {
+                return;
+            }
+        }
+
+        $this->to[] = ['type' => $type, 'id' => $id];
+    }
+
+    /**
+     * @param  array{type?: string, id?: int|string}  $recipient
+     */
+    public function recipientName(array $recipient): string
+    {
+        $model = ActorRef::find($recipient);
+
+        return $model instanceof Model ? ActorRef::name($model) : 'Recipient';
+    }
+
+    public function viewerName(): string
+    {
+        $user = auth()->user();
+
+        return $user instanceof Model ? ActorRef::name($user) : '';
+    }
+
+    public function messageIsExternal(Message $message): bool
+    {
+        if ($message->kind === 'email') {
+            return true;
+        }
+
+        if ($message->kind !== 'comment') {
+            return false;
+        }
+
+        if ((bool) ($message->subtype?->internal)) {
+            return false;
+        }
+
+        return filled($message->to_recipients);
     }
 
     public function toggleFollow(): void
@@ -341,7 +507,7 @@ class ChatterPanel extends Component implements HasSchemas
         $user = auth()->user();
         abort_unless($user instanceof Model, 403);
         $message = Message::query()->forSubject($this->record())->findOrFail($messageId);
-        app(ChatterService::class)->toggleReaction($message, $user, $emoji);
+        app(ChatterService::class)->toggleReaction($message, $user, $emoji === 'like' ? '👍' : $emoji);
     }
 
     public function togglePin(int $messageId): void
@@ -416,16 +582,26 @@ class ChatterPanel extends Component implements HasSchemas
                 $this->activityType = $next->key;
                 $this->activitySummary = '';
                 $this->followUp = true;
-                $this->showActivity = true;
+                $this->tab = 'activities';
+                $this->activityDialog = true;
+                $this->composerOpen = false;
+                $this->prepareActivity();
 
                 return;
             }
         }
 
-        if ($action !== 'cancel') {
-            $this->showActivity = false;
+        $this->activityDialog = false;
+        $this->activitySummary = '';
+        $this->activityNote = '';
+        $this->activityDue = null;
+        $this->followUp = false;
+
+        if ($this->tab === 'activities') {
+            $this->tab = 'message';
         }
 
+        $this->composerOpen = true;
         $this->dispatch('chatter-updated', reason: 'post');
     }
 
@@ -438,8 +614,12 @@ class ChatterPanel extends Component implements HasSchemas
 
         if ($next instanceof ActivityType) {
             $this->activityType = $next->key;
-            $this->showActivity = true;
+            $this->activitySummary = '';
+            $this->tab = 'activities';
+            $this->activityDialog = true;
+            $this->composerOpen = false;
             $this->followUp = true;
+            $this->prepareActivity();
         }
     }
 
@@ -479,103 +659,68 @@ class ChatterPanel extends Component implements HasSchemas
 
     public function reply(int $messageId): void
     {
-        $message = Message::query()->forSubject($this->record())->findOrFail($messageId);
-        $this->replyTo = $message->id;
-        $this->mode = 'message';
-        $this->expanded = true;
-        $this->mailSubject = 'Re: '.($message->mail_subject ?: $message->record_label);
-        $quote = '<blockquote>'.e(trim(strip_tags((string) $message->body))).'</blockquote>';
-        $this->form->fill(['body' => $quote]);
+        Message::query()->forSubject($this->record())->findOrFail($messageId);
+        $this->mountAction('external', ['replyTo' => $messageId]);
     }
 
     public function forward(int $messageId): void
     {
-        $message = Message::query()->forSubject($this->record())->findOrFail($messageId);
-        $this->replyTo = null;
-        $this->mode = 'message';
-        $this->expanded = true;
-        $this->to = [];
-        $this->mailSubject = 'Fwd: '.($message->mail_subject ?: $message->record_label);
-        $this->form->fill(['body' => (string) $message->body]);
+        Message::query()->forSubject($this->record())->findOrFail($messageId);
+        $this->mountAction('external', ['forwardId' => $messageId]);
     }
 
-    public function toggleFiles(): void
+    public function loadOlder(): void
     {
-        $this->showFiles = ! $this->showFiles;
+        $query = $this->threadMessages();
+        $boundary = $this->oldestLoadedId ?? (clone $query)->limit(self::PAGE_SIZE)->pluck('id')->min();
+
+        if ($boundary === null) {
+            return;
+        }
+
+        $olderIds = (clone $query)
+            ->where('id', '<', $boundary)
+            ->limit(self::PAGE_SIZE)
+            ->pluck('id');
+
+        if ($olderIds->isEmpty()) {
+            return;
+        }
+
+        $this->oldestLoadedId = (int) $olderIds->min();
     }
 
-    public function uploadFiles(): void
+    public function focusMessage(int $messageId): void
     {
-        foreach ($this->uploads as $upload) {
-            $this->record()->chatter()->attach($upload);
+        $message = $this->threadMessages()->whereKey($messageId)->first();
+
+        if (! $message instanceof Message) {
+            return;
         }
 
-        $this->uploads = [];
-        $this->showFiles = true;
-        $this->dispatch('chatter-updated', reason: 'attachment');
-    }
+        $this->jumpTo = (int) $message->id;
+        $id = $this->jumpTo;
 
-    /**
-     * @return array<string, string>
-     */
-    protected function mentionResults(string $search): array
-    {
-        $results = [];
-
-        foreach (ChatterSettings::$mentionables as $alias => $definition) {
-            /** @var class-string<Model> $class */
-            $class = $definition['model'];
-
-            if (! class_exists($class)) {
-                continue;
+        $this->js(<<<JS
+            const item = document.getElementById('message-{$id}');
+            if (! item) return;
+            const scroller = item.closest('.fc-scroll');
+            if (! scroller) {
+                item.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                return;
             }
-
-            $query = $class::query();
-
-            if ($search !== '') {
-                $query->where(function ($inner) use ($search, $definition): void {
-                    foreach ($definition['columns'] as $column) {
-                        $inner->orWhere($column, 'like', '%'.$search.'%');
-                    }
-                });
+            const inner = scroller.scrollHeight > scroller.clientHeight + 1;
+            scroller.dataset.suspendLoad = '1';
+            if (inner) {
+                const itemRect = item.getBoundingClientRect();
+                const scrollerRect = scroller.getBoundingClientRect();
+                const next = scroller.scrollTop + (itemRect.top - scrollerRect.top) - (scroller.clientHeight / 2) + (itemRect.height / 2);
+                scroller.scrollTo({ top: Math.max(0, next), behavior: 'smooth' });
+            } else {
+                item.scrollIntoView({ block: 'center', behavior: 'smooth' });
             }
-
-            foreach ($query->limit(8)->get() as $model) {
-                if (! app(ChatterAuthorizer::class)->canMention(auth()->user(), $model)) {
-                    continue;
-                }
-
-                $results[$alias.':'.$model->getKey()] = ActorRef::name($model);
-            }
-        }
-
-        return $results;
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    protected function channelResults(string $search): array
-    {
-        if (! ChatterSettings::$channelMentions instanceof \Closure) {
-            return [];
-        }
-
-        $resolved = (ChatterSettings::$channelMentions)([$search], $this->record());
-
-        if (! is_array($resolved)) {
-            return [];
-        }
-
-        $results = [];
-
-        foreach ($resolved as $key => $label) {
-            if (is_string($label)) {
-                $results['channel:'.$key] = $label;
-            }
-        }
-
-        return $results;
+            window.setTimeout(() => { scroller.dataset.suspendLoad = '0'; }, 800);
+        JS);
     }
 
     protected function record(): Model
@@ -589,6 +734,60 @@ class ChatterPanel extends Component implements HasSchemas
     protected function threadMessages()
     {
         return $this->record()->chatter()->messages(auth()->user(), $this->portal);
+    }
+
+    /**
+     * Latest page, plus older pages the reader has asked for, plus a window
+     * around a search jump that sits outside that range.
+     *
+     * @return array{0: Collection<int, Message>, 1: bool, 2: int|null}
+     */
+    protected function visibleTimeline(): array
+    {
+        $query = $this->threadMessages();
+
+        if ($this->oldestLoadedId === null) {
+            $contiguous = (clone $query)->limit(self::PAGE_SIZE)->get();
+            $floor = $contiguous->min('id');
+        } else {
+            $floor = $this->oldestLoadedId;
+            $contiguous = (clone $query)->where('id', '>=', $floor)->get();
+        }
+
+        $floor = $floor !== null ? (int) $floor : null;
+        $window = collect();
+
+        if ($this->jumpTo !== null && ($floor === null || (int) $this->jumpTo < $floor)) {
+            $targetId = (int) $this->jumpTo;
+            $exists = (clone $query)->whereKey($targetId)->exists();
+
+            if ($exists) {
+                $newer = (clone $query)
+                    ->where('id', '>', $targetId)
+                    ->reorder('id')
+                    ->limit(self::JUMP_WINDOW)
+                    ->get();
+                $older = (clone $query)
+                    ->where('id', '<=', $targetId)
+                    ->limit(self::JUMP_WINDOW)
+                    ->get();
+                $window = $older
+                    ->concat($newer)
+                    ->unique('id')
+                    ->filter(fn (Message $message): bool => $floor === null || (int) $message->id < $floor)
+                    ->values();
+            }
+        }
+
+        $messages = $contiguous
+            ->concat($window)
+            ->unique('id')
+            ->sortByDesc(fn (Message $message): int => (int) $message->id)
+            ->values();
+
+        $hasOlder = $floor !== null && (clone $query)->where('id', '<', $floor)->exists();
+
+        return [$messages, $hasOlder, $floor];
     }
 
     /**
@@ -666,6 +865,74 @@ class ChatterPanel extends Component implements HasSchemas
     protected function prefillRecipients(): void
     {
         $this->to = ActorRef::many($this->record()->chatter()->followers()->all());
+    }
+
+    protected function prepareActivity(): void
+    {
+        if ($this->activityType === '') {
+            $this->activityType = 'todo';
+        }
+
+        $user = auth()->user();
+
+        if ($user instanceof Model && ($this->activityAssignee === null || $this->activityAssignee === '')) {
+            $this->activityAssignee = json_encode(ActorRef::from($user));
+        }
+
+        if (trim($this->activitySummary) === '') {
+            $type = ActivityType::findFor($this->activityType, $this->subjectType);
+            $this->activitySummary = (string) ($type->name ?? '');
+        }
+    }
+
+    /**
+     * @return Collection<int, Model>
+     */
+    protected function assigneeChoices(): Collection
+    {
+        $model = config('auth.providers.users.model');
+        $choices = collect();
+
+        if (is_string($model) && class_exists($model) && is_subclass_of($model, Model::class)) {
+            $choices = $model::query()->orderBy('name')->limit(50)->get();
+        }
+
+        $user = auth()->user();
+
+        if ($user instanceof Model && ! $choices->contains(fn (Model $row): bool => $row->is($user))) {
+            $choices->prepend($user);
+        }
+
+        return $choices->values();
+    }
+
+    /**
+     * Staff followers get the existing in-app channel. Contacts are left out
+     * so an internal message does not email customers. The internal subtype
+     * also skips the follower mail fan-out.
+     *
+     * @return array<int, Model>
+     */
+    protected function internalStaffRecipients(): array
+    {
+        $authorizer = app(ChatterAuthorizer::class);
+
+        return $this->record()->chatter()->followers()
+            ->filter(fn ($actor): bool => $actor instanceof Authenticatable && $authorizer->isInternal($actor))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function availableTabs(): array
+    {
+        if ($this->portal) {
+            return ['message', 'search', 'files'];
+        }
+
+        return ['message', 'activities', 'following', 'search', 'files'];
     }
 
     protected function assistant(): ?ChatterAssistant

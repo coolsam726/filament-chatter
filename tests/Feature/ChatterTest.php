@@ -10,10 +10,12 @@ use FilamentChatter\Livewire\ChatterPanel;
 use FilamentChatter\Chatter\ChatterSettings;
 use FilamentChatter\Mail\ChatterMessageMail;
 use FilamentChatter\Models\Activity;
+use FilamentChatter\Models\Attachment;
 use FilamentChatter\Models\Blacklist;
 use FilamentChatter\Models\ChatterNotification;
 use FilamentChatter\Models\LinkPreview;
 use FilamentChatter\Models\Message;
+use FilamentChatter\Models\Reaction;
 use FilamentChatter\Services\ChatterService;
 use FilamentChatter\Tests\Models\Contact;
 use FilamentChatter\Tests\Models\Order;
@@ -205,6 +207,136 @@ class ChatterTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_attachment_preview_follows_the_record_view_ability(): void
+    {
+        Storage::fake('local');
+
+        $order = Order::query()->create(['reference' => 'SO-15', 'status' => 'draft']);
+        $image = $order->chatter()->attach([
+            'name' => 'photo.png',
+            'mime' => 'image/png',
+            'contents' => 'png-bytes',
+        ]);
+        $note = $order->chatter()->attach([
+            'name' => 'note.txt',
+            'mime' => 'text/plain',
+            'contents' => 'hello from the file',
+        ]);
+        $zip = $order->chatter()->attach([
+            'name' => 'bundle.zip',
+            'mime' => 'application/zip',
+            'contents' => 'PK',
+        ]);
+        $missing = Attachment::query()->create([
+            'uuid' => (string) str()->uuid(),
+            'subject_type' => $order->getMorphClass(),
+            'subject_id' => $order->getKey(),
+            'disk' => 'local',
+            'path' => 'chatter/missing/gone.txt',
+            'name' => 'gone.txt',
+            'mime' => 'text/plain',
+            'size' => 0,
+        ]);
+        $viewer = User::query()->create([
+            'name' => 'Viewer',
+            'email' => 'viewer-preview@example.com',
+            'can_view' => true,
+        ]);
+        $blocked = User::query()->create([
+            'name' => 'Blocked',
+            'email' => 'blocked-preview@example.com',
+            'can_view' => false,
+        ]);
+
+        $this->assertFalse($missing->isPreviewable());
+
+        $this->actingAs($viewer)
+            ->get(route('chatter.attachments.preview', $image))
+            ->assertOk();
+
+        $text = $this->actingAs($viewer)
+            ->get(route('chatter.attachments.preview', $note));
+        $text->assertOk();
+        $this->assertStringContainsString('hello from the file', $text->streamedContent());
+
+        $this->actingAs($viewer)
+            ->get(route('chatter.attachments.preview', $zip))
+            ->assertNotFound();
+
+        $this->actingAs($viewer)
+            ->get(route('chatter.attachments.preview', $missing))
+            ->assertNotFound();
+
+        $this->actingAs($blocked)
+            ->get(route('chatter.attachments.preview', $image))
+            ->assertForbidden();
+
+        $this->actingAs($blocked)
+            ->get(route('chatter.attachments.preview', $note))
+            ->assertForbidden();
+    }
+
+    public function test_file_cards_show_thumbnails_and_download_links(): void
+    {
+        Storage::fake('local');
+
+        $staff = User::query()->create([
+            'name' => 'Staff',
+            'email' => 'staff-files@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $order = Order::query()->create(['reference' => 'SO-16', 'status' => 'draft']);
+        $message = $order->chatter()->post('See the photo', authorize: false, attachments: [[
+            'name' => 'photo.png',
+            'mime' => 'image/png',
+            'contents' => base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='),
+        ]]);
+        $image = $message->attachments()->first();
+        $this->assertInstanceOf(Attachment::class, $image);
+        $pdf = $order->chatter()->attach([
+            'name' => 'sheet.pdf',
+            'mime' => 'application/pdf',
+            'contents' => "%PDF-1.4\n",
+        ]);
+        $zip = $order->chatter()->attach([
+            'name' => 'bundle.zip',
+            'mime' => 'application/zip',
+            'contents' => 'PK',
+        ]);
+
+        $this->actingAs($staff);
+
+        $panel = Livewire::test(ChatterPanel::class, [
+            'subjectType' => $order->getMorphClass(),
+            'subjectId' => $order->getKey(),
+            'portal' => false,
+        ]);
+
+        $previewUrl = route('chatter.attachments.preview', $image);
+        $html = $panel->html();
+
+        $this->assertMatchesRegularExpression(
+            '/<img\b(?=[^>]*\bclass="fc-file-thumb")(?=[^>]*\bsrc="'.preg_quote($previewUrl, '/').'")[^>]*>/s',
+            $html,
+        );
+        $this->assertStringContainsString(route('chatter.attachments.download', $image), $html);
+        $this->assertStringNotContainsString('wire:click="openPreview(', $html);
+        $this->assertStringNotContainsString('fc-file-preview', $html);
+
+        $messageHtml = $this->threadItemMarkup($html, $message->id);
+        $this->assertStringContainsString($previewUrl, $messageHtml);
+        $this->assertStringContainsString('fc-file-thumb', $messageHtml);
+
+        $panel->assertActionMounted('files');
+        $this->assertStringContainsString('Attach files', $panel->html());
+        $this->assertStringContainsString('fc-files-action', $panel->html());
+        $this->assertStringContainsString(route('chatter.attachments.download', $pdf), $panel->html());
+        $this->assertStringContainsString(route('chatter.attachments.download', $zip), $panel->html());
+        $this->assertStringContainsString('fc-file-sheet', $panel->html());
+    }
+
     public function test_a_queue_worker_still_tracks_after_the_registry_is_empty(): void
     {
         $order = Order::query()->create(['reference' => 'SO-7', 'status' => 'draft']);
@@ -356,8 +488,9 @@ class ChatterTest extends TestCase
             'portal' => false,
         ])
             ->assertSee('Shipped today')
-            ->assertSee('Send message')
-            ->assertSee('Log note');
+            ->assertSee('External')
+            ->assertSee('Note')
+            ->assertSee('Activity');
     }
 
     public function test_tracking_can_be_paused(): void
@@ -369,5 +502,545 @@ class ChatterTest extends TestCase
         });
 
         $this->assertSame(0, Message::query()->where('kind', 'system')->count());
+    }
+
+    public function test_filament_actions_open_and_a_like_is_one_reaction(): void
+    {
+        $staff = User::query()->create([
+            'name' => 'Staff',
+            'email' => 'staff-tabs@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $order = Order::query()->create(['reference' => 'SO-14', 'status' => 'draft']);
+        $message = $order->chatter()->post('Ship the crate', authorize: false);
+        $body = (string) $message->body;
+
+        $this->actingAs($staff);
+
+        $panel = Livewire::test(ChatterPanel::class, [
+            'subjectType' => $order->getMorphClass(),
+            'subjectId' => $order->getKey(),
+            'portal' => false,
+        ]);
+
+        $panel->assertSee('Ship the crate')
+            ->assertSee('Attach files');
+        $this->assertStringContainsString('fc-files-action', $panel->html());
+        $this->assertStringNotContainsString('fc-composer', $panel->html());
+        $this->assertStringNotContainsString('fc-activity-dialog', $panel->html());
+
+        $panel->unmountAction()
+            ->assertActionExists('external')
+            ->assertActionExists('internal')
+            ->assertActionExists('note')
+            ->assertActionExists('activity')
+            ->assertActionExists('search')
+            ->assertActionExists('followers')
+            ->assertActionExists('files');
+
+        $panel->mountAction('external')
+            ->assertActionMounted('external')
+            ->assertSee('Ship the crate');
+        $this->assertStringContainsString('id="message-'.$message->id.'"', $panel->html());
+        $this->assertStringNotContainsString('fc-composer', $panel->html());
+
+        $panel->unmountAction()
+            ->mountAction('activity')
+            ->assertActionMounted('activity')
+            ->assertSee('Ship the crate');
+        $this->assertStringNotContainsString('fc-composer', $panel->html());
+
+        $panel->unmountAction()
+            ->mountAction('followers')
+            ->assertActionMounted('followers')
+            ->assertSee('Ship the crate');
+
+        $panel->unmountAction()
+            ->mountAction('search')
+            ->assertActionMounted('search')
+            ->assertSee('Ship the crate');
+
+        $panel->unmountAction();
+        $panel->call('toggleReaction', $message->id, 'like');
+
+        $this->assertSame($body, (string) $message->fresh()->body);
+        $this->assertStringNotContainsString('👍', (string) $message->fresh()->body);
+        $this->assertSame(1, Reaction::query()->where('message_id', $message->id)->count());
+        $this->assertSame('👍', Reaction::query()->where('message_id', $message->id)->value('emoji'));
+
+        $actions = $this->messageActionsMarkup($panel->html(), $message->id);
+        $this->assertSame(1, substr_count($actions, '👍'), $actions);
+        $this->assertStringContainsString('👍 1', strip_tags($actions));
+
+        $panel->call('toggleReaction', $message->id, 'like');
+
+        $this->assertSame(0, Reaction::query()->where('message_id', $message->id)->count());
+        $this->assertSame($body, (string) $message->fresh()->body);
+        $after = $this->messageActionsMarkup($panel->html(), $message->id);
+        $this->assertSame(1, substr_count($after, '👍'), $after);
+        $this->assertStringNotContainsString('👍 1', $after);
+    }
+
+    public function test_history_rows_omit_message_actions_and_comments_keep_them(): void
+    {
+        $staff = User::query()->create([
+            'name' => 'Staff',
+            'email' => 'staff-history@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $order = Order::query()->create(['reference' => 'SO-20', 'status' => 'draft']);
+        $comment = $order->chatter()->post('Shipped the crate', authorize: false);
+        $note = $order->chatter()->note('Private context');
+
+        $paragraph = rtrim(str_repeat('Voluptates unde nihil aliquam. ', 7));
+        $order->update([
+            'reference' => $paragraph,
+            'status' => 'confirmed',
+        ]);
+
+        $tracked = Message::query()->where('kind', 'system')->whereHas('trackingValues')->first();
+        $this->assertInstanceOf(Message::class, $tracked);
+
+        $oldDump = rtrim(str_repeat('Old paragraph sentence. ', 6));
+        $newDump = rtrim(str_repeat('New paragraph sentence. ', 6));
+        $dumped = $order->chatter()->post(
+            "Description: {$oldDump} → {$newDump}",
+            kind: 'system',
+            authorize: false,
+        );
+        $this->assertInstanceOf(Message::class, $dumped);
+
+        $todo = $order->chatter()->scheduleActivity('todo', due: now()->addDay());
+        $todoMessage = $order->chatter()->completeActivity($todo);
+        $call = $order->chatter()->scheduleActivity('call', due: now()->addDay(), summary: 'Call the customer');
+        $callMessage = $order->chatter()->completeActivity($call, 'Reached them');
+
+        $this->actingAs($staff);
+
+        $html = Livewire::test(ChatterPanel::class, [
+            'subjectType' => $order->getMorphClass(),
+            'subjectId' => $order->getKey(),
+            'portal' => false,
+        ])->html();
+
+        $commentItem = $this->threadItemMarkup($html, $comment->id);
+        $noteItem = $this->threadItemMarkup($html, $note->id);
+        $trackedItem = $this->threadItemMarkup($html, $tracked->id);
+        $dumpedItem = $this->threadItemMarkup($html, $dumped->id);
+        $todoItem = $this->threadItemMarkup($html, $todoMessage->id);
+        $callItem = $this->threadItemMarkup($html, $callMessage->id);
+
+        foreach ([$commentItem, $noteItem] as $item) {
+            $this->assertStringContainsString('>Reply<', $item);
+            $this->assertStringContainsString('>Edit<', $item);
+            $this->assertStringContainsString('>Delete<', $item);
+            $this->assertStringContainsString('aria-label="Like"', $item);
+            $this->assertSame(1, substr_count($item, '👍'), $item);
+        }
+
+        foreach ([$trackedItem, $dumpedItem, $todoItem, $callItem] as $item) {
+            $this->assertStringNotContainsString('>Reply<', $item, $item);
+            $this->assertStringNotContainsString('>Edit<', $item, $item);
+            $this->assertStringNotContainsString('>Delete<', $item, $item);
+            $this->assertStringNotContainsString('>Forward<', $item, $item);
+            $this->assertStringNotContainsString('>Pin<', $item, $item);
+            $this->assertStringNotContainsString('aria-label="Like"', $item, $item);
+            $this->assertStringNotContainsString('fc-message-actions', $item);
+            $this->assertStringContainsString('fc-event', $item);
+        }
+
+        $reference = $tracked->trackingValues->firstWhere('field', 'reference');
+        $this->assertNotNull($reference);
+        $this->assertGreaterThan(72, mb_strlen((string) $reference->new_display));
+        $this->assertStringContainsString('Updated Reference, Status', $trackedItem);
+        $this->assertMatchesRegularExpression('/fc-change-field">\s*Reference\s*</', $trackedItem);
+        $this->assertStringContainsString('class="fc-change is-long"', $trackedItem);
+        $this->assertStringContainsString('title="'.e((string) $reference->new_display).'"', $trackedItem);
+        $this->assertStringContainsString('class="fc-change is-short"', $trackedItem);
+
+        $this->assertSame(1, preg_match('/<li class="fc-change is-long">.*?<\/li>/s', $trackedItem, $longChange));
+        $this->assertStringNotContainsString('→', $longChange[0]);
+        $this->assertSame(1, preg_match('/<li class="fc-change is-short">.*?<\/li>/s', $trackedItem, $shortChange));
+        $this->assertStringContainsString('→', $shortChange[0]);
+        $this->assertStringContainsString('draft', $shortChange[0]);
+        $this->assertStringContainsString('confirmed', $shortChange[0]);
+
+        $this->assertStringContainsString('Updated Description', $dumpedItem);
+        $this->assertMatchesRegularExpression('/fc-change-field">\s*Description\s*</', $dumpedItem);
+        $this->assertStringNotContainsString('→', $dumpedItem);
+        $this->assertStringContainsString($oldDump, $dumpedItem);
+        $this->assertStringContainsString($newDump, $dumpedItem);
+
+        $this->assertSame(2, substr_count(strip_tags((string) $todoMessage->body), 'To-do'));
+        $this->assertSame(1, substr_count($todoItem, 'To-do'), $todoItem);
+        $this->assertStringContainsString('fc-state is-done', $todoItem);
+        $this->assertStringContainsString('>Done<', $todoItem);
+
+        $this->assertStringContainsString('fc-event-verb">Call<', $callItem);
+        $this->assertStringContainsString('Call the customer', $callItem);
+        $this->assertStringContainsString('Reached them', $callItem);
+        $this->assertSame(1, substr_count($callItem, '>Call<'), $callItem);
+    }
+
+    public function test_the_thread_loads_the_latest_page_then_older_messages(): void
+    {
+        $staff = User::query()->create([
+            'name' => 'Staff',
+            'email' => 'staff-pages@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $order = Order::query()->create(['reference' => 'SO-40', 'status' => 'draft']);
+
+        $this->actingAs($staff);
+
+        $order->chatter()->post('Oldest note', kind: 'note', authorize: false);
+
+        foreach (range(1, 24) as $number) {
+            $order->chatter()->post(sprintf('Timeline row %02d', $number), authorize: false);
+        }
+
+        $panel = Livewire::test(ChatterPanel::class, [
+            'subjectType' => $order->getMorphClass(),
+            'subjectId' => $order->getKey(),
+            'portal' => false,
+        ])->unmountAction();
+
+        $html = $panel->html();
+
+        $this->assertSame(20, substr_count($html, 'id="message-'));
+        $this->assertStringContainsString('Timeline row 24', $html);
+        $this->assertStringContainsString('Timeline row 05', $html);
+        $this->assertStringNotContainsString('Timeline row 04', $html);
+        $this->assertStringNotContainsString('Oldest note', $html);
+        $panel->assertSee('External');
+        $this->assertStringContainsString('Older messages', $html);
+
+        $panel->call('loadOlder');
+        $html = $panel->html();
+
+        $this->assertSame(25, substr_count($html, 'id="message-'));
+        $this->assertStringContainsString('Timeline row 04', $html);
+        $this->assertStringContainsString('Timeline row 01', $html);
+        $this->assertStringContainsString('Oldest note', $html);
+        $this->assertStringContainsString('Timeline row 24', $html);
+        $this->assertStringNotContainsString('Older messages', $html);
+    }
+
+    public function test_a_search_hit_outside_the_first_page_is_rendered_and_highlighted(): void
+    {
+        $staff = User::query()->create([
+            'name' => 'Staff',
+            'email' => 'staff-jump@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $order = Order::query()->create(['reference' => 'SO-41', 'status' => 'draft']);
+
+        $this->actingAs($staff);
+
+        $oldest = $order->chatter()->post('M-001 buried in the thread', authorize: false);
+
+        foreach (range(2, 40) as $number) {
+            $order->chatter()->post(sprintf('M-%03d later note', $number), authorize: false);
+        }
+
+        $panel = Livewire::test(ChatterPanel::class, [
+            'subjectType' => $order->getMorphClass(),
+            'subjectId' => $order->getKey(),
+            'portal' => false,
+        ])->unmountAction();
+
+        $before = $panel->html();
+        $this->assertStringNotContainsString('id="message-'.$oldest->id.'"', $before);
+
+        $panel->assertActionExists('search');
+        $panel->call('focusMessage', $oldest->id);
+
+        $html = $panel->html();
+        $item = $this->threadItemMarkup($html, $oldest->id);
+
+        $this->assertStringContainsString('M-001 buried in the thread', $item);
+        $this->assertStringContainsString('is-jump', $item);
+        $this->assertStringContainsString('M-011 later note', $html);
+        $this->assertStringContainsString('M-040 later note', $html);
+        $this->assertStringNotContainsString('M-012 later note', $html);
+        $this->assertSame(31, substr_count($html, 'id="message-'));
+    }
+
+    public function test_composer_modes_notes_activities_and_the_timeline(): void
+    {
+        Mail::fake();
+        Storage::fake('local');
+
+        $staff = User::query()->create([
+            'name' => 'Amina Staff',
+            'email' => 'amina-composer@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $contact = Contact::query()->create([
+            'name' => 'Nex Test',
+            'email' => 'nex-composer@example.com',
+        ]);
+        $order = Order::query()->create(['reference' => 'SO-90', 'status' => 'draft']);
+        $order->chatter()->subscribe($contact, ['discussions']);
+        $order->update(['status' => 'confirmed']);
+
+        $tracked = Message::query()->where('kind', 'system')->first();
+        $this->assertInstanceOf(Message::class, $tracked);
+
+        $this->actingAs($staff);
+
+        $panel = Livewire::test(ChatterPanel::class, [
+            'subjectType' => $order->getMorphClass(),
+            'subjectId' => $order->getKey(),
+            'portal' => false,
+        ]);
+
+        $html = $panel->html();
+        $this->assertStringContainsString('class="fc-date"', $html);
+        $this->assertStringContainsString($tracked->created_at->format('M j, Y'), $html);
+        $this->assertMatchesRegularExpression('/<ul class="fc-changes">.*<li class="fc-change is-short">.*fc-change-field">\s*Status\s*<.*→/s', $html);
+        $this->assertStringNotContainsString('fc-composer', $html);
+
+        $panel->unmountAction()
+            ->assertActionExists('external')
+            ->assertActionExists('internal')
+            ->assertActionExists('note')
+            ->assertActionExists('activity');
+
+        $panel->callAction('note', data: [
+            'body' => '<p>Warehouse only</p>',
+            'attachments' => [],
+        ]);
+
+        $note = Message::query()->where('kind', 'note')->first();
+        $this->assertInstanceOf(Message::class, $note);
+        $this->assertStringContainsString('Warehouse only', (string) $note->body);
+        $this->assertSame('note', $note->kind);
+
+        $panel->callAction('internal', data: [
+            'body' => '<p>Staff only</p>',
+            'attachments' => [],
+        ]);
+
+        $internal = Message::query()->where('body', 'like', '%Staff only%')->first();
+        $this->assertInstanceOf(Message::class, $internal);
+        $this->assertSame('comment', $internal->kind);
+        $this->assertTrue((bool) $internal->subtype?->internal);
+        Mail::assertNothingSent();
+
+        $panel->callAction('external', data: [
+            'body' => '<p>Hello vendor</p>',
+            'recipients' => [$contact->getMorphClass().'|'.$contact->getKey()],
+            'attachments' => [],
+        ]);
+
+        $external = Message::query()->where('body', 'like', '%Hello vendor%')->first();
+        $this->assertInstanceOf(Message::class, $external);
+        $this->assertSame('comment', $external->kind);
+        $this->assertFalse((bool) $external->subtype?->internal);
+        $this->assertNotEmpty($external->to_recipients);
+        Mail::assertSent(ChatterMessageMail::class, function (ChatterMessageMail $mail) use ($contact): bool {
+            return $mail->hasTo($contact->email);
+        });
+
+        $externalItem = $this->threadItemMarkup($panel->html(), $external->id);
+        $this->assertStringContainsString('fc-mail-card', $externalItem);
+        $internalItem = $this->threadItemMarkup($panel->html(), $internal->id);
+        $this->assertStringNotContainsString('fc-mail-card', $internalItem);
+
+        $panel->unmountAction()
+            ->callAction('activity', data: [
+                'type' => 'todo',
+                'summary' => 'Check the dock',
+                'due' => null,
+                'assignee' => $staff->getMorphClass().'|'.$staff->getKey(),
+                'note' => '',
+            ]);
+
+        $activity = Activity::query()->where('summary', 'Check the dock')->first();
+        $this->assertInstanceOf(Activity::class, $activity);
+        $this->assertSame($staff->getKey(), $activity->assignee_id);
+        $this->assertSame($staff->getMorphClass(), $activity->assignee_type);
+        $this->assertSame('open', $activity->status);
+
+        $panel->mountAction('activity')
+            ->fillForm([
+                'type' => 'todo',
+                'summary' => 'Close the loop',
+                'due' => null,
+                'assignee' => $staff->getMorphClass().'|'.$staff->getKey(),
+                'note' => '',
+            ])
+            ->callMountedAction(['complete' => true]);
+
+        $done = Activity::query()->where('summary', 'Close the loop')->first();
+        $this->assertInstanceOf(Activity::class, $done);
+        $this->assertSame('done', $done->status);
+        $this->assertNotNull($done->completed_at);
+        $this->assertSame($staff->getKey(), $done->assignee_id);
+
+        $count = Activity::query()->count();
+        $panel->mountAction('activity')
+            ->unmountAction();
+
+        $this->assertSame($count, Activity::query()->count());
+        $this->assertStringNotContainsString('fc-activity-dialog', $panel->html());
+    }
+
+    public function test_external_and_internal_actions_render_in_the_panel(): void
+    {
+        $staff = User::query()->create([
+            'name' => 'Amina Staff',
+            'email' => 'amina-modes@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $contact = Contact::query()->create([
+            'name' => 'Nex Test',
+            'email' => 'nex-modes@example.com',
+        ]);
+        $ticket = Ticket::query()->create(['name' => 'T-composer']);
+        $ticket->chatter()->subscribe($contact, ['discussions']);
+
+        $this->actingAs($staff);
+
+        $panel = Livewire::test(ChatterPanel::class, [
+            'subjectType' => $ticket->getMorphClass(),
+            'subjectId' => $ticket->getKey(),
+            'portal' => false,
+        ]);
+
+        $panel->assertSee('External')
+            ->assertSee('Internal')
+            ->assertSee('Note')
+            ->assertSee('Activity');
+        $this->assertStringNotContainsString('fc-composer', $panel->html());
+        $panel->assertActionExists('external')
+            ->assertActionExists('internal')
+            ->assertActionExists('note')
+            ->assertActionExists('activity')
+            ->assertActionExists('search')
+            ->assertActionExists('followers')
+            ->assertActionExists('files');
+
+        $panel->mountAction('external')->assertActionMounted('external');
+        $panel->unmountAction()->mountAction('internal')->assertActionMounted('internal');
+        $panel->unmountAction()->mountAction('note')->assertActionMounted('note');
+        $panel->unmountAction()->mountAction('activity')->assertActionMounted('activity');
+        $this->assertStringNotContainsString('fc-composer', $panel->html());
+
+        $blocked = User::query()->create([
+            'name' => 'Viewer',
+            'email' => 'viewer-modes@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => false,
+        ]);
+        $order = Order::query()->create(['reference' => 'SO-modes', 'status' => 'draft']);
+
+        $this->actingAs($blocked);
+
+        $denied = Livewire::test(ChatterPanel::class, [
+            'subjectType' => $order->getMorphClass(),
+            'subjectId' => $order->getKey(),
+            'portal' => false,
+        ])->unmountAction();
+
+        $denied->assertActionHidden('external')
+            ->assertActionHidden('internal')
+            ->assertActionHidden('note');
+        $this->assertStringNotContainsString('fc-composer', $denied->html());
+    }
+
+    public function test_external_action_stores_an_uploaded_attachment(): void
+    {
+        Storage::fake('local');
+
+        $staff = User::query()->create([
+            'name' => 'Staff',
+            'email' => 'staff-upload-action@example.com',
+            'is_internal' => true,
+            'can_view' => true,
+            'can_update' => true,
+        ]);
+        $order = Order::query()->create(['reference' => 'SO-upload', 'status' => 'draft']);
+
+        $this->actingAs($staff);
+
+        $file = \Illuminate\Http\UploadedFile::fake()->create('packing-list.pdf', 12, 'application/pdf');
+
+        Livewire::test(ChatterPanel::class, [
+            'subjectType' => $order->getMorphClass(),
+            'subjectId' => $order->getKey(),
+            'portal' => false,
+        ])->unmountAction()
+            ->callAction('external', data: [
+                'body' => '<p>Packing list attached</p>',
+                'recipients' => [],
+                'attachments' => [$file],
+            ]);
+
+        $message = Message::query()->where('body', 'like', '%Packing list attached%')->first();
+        $this->assertInstanceOf(Message::class, $message);
+        $this->assertSame(1, $message->attachments()->count());
+        $this->assertSame('packing-list.pdf', $message->attachments()->first()?->name);
+    }
+
+    private function threadItemMarkup(string $html, int $messageId): string
+    {
+        $needle = 'id="message-'.$messageId.'"';
+        $start = strpos($html, $needle);
+        $this->assertNotFalse($start, 'Message markup missing for '.$messageId);
+
+        $open = strrpos(substr($html, 0, $start), '<li');
+        $this->assertNotFalse($open);
+
+        $next = strpos($html, 'id="message-', $start + strlen($needle));
+        $end = $next === false
+            ? strpos($html, '</ol>', $start)
+            : strrpos(substr($html, 0, $next), '<li');
+        $this->assertNotFalse($end);
+        $this->assertGreaterThan($open, $end);
+
+        return substr($html, $open, $end - $open);
+    }
+
+    private function assertOnlyActiveTab(string $html, string $label): void
+    {
+        preg_match_all('/<button\b[^>]*\bis-active\b[^>]*>(.*?)<\/button>/s', $html, $matches);
+
+        $labels = array_map(
+            fn (string $inner): string => trim(html_entity_decode(strip_tags($inner))),
+            $matches[1],
+        );
+
+        $this->assertSame([$label], $labels, 'Active tabs: '.implode(' | ', $labels));
+    }
+
+    private function messageActionsMarkup(string $html, int $messageId): string
+    {
+        $this->assertSame(
+            1,
+            preg_match('/<li id="message-'.$messageId.'".*?<\/li>/s', $html, $item),
+            'Message markup missing',
+        );
+        $this->assertSame(
+            1,
+            preg_match('/<div class="fc-message-actions">(.*?)<\/div>/s', $item[0], $actions),
+            'Message actions missing',
+        );
+
+        return $actions[1];
     }
 }

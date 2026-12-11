@@ -31,19 +31,62 @@ trait HasChatterPanel
             return $schema->components($recordColumn);
         }
 
-        return $schema->components([
-            Grid::make(['default' => 1, 'lg' => 12])->schema([
-                Group::make($recordColumn)->columnSpan(['default' => 1, 'lg' => 8]),
-                Livewire::make(ChatterPanel::class)
-                    ->data(fn (): array => [
-                        'subjectType' => $this->getRecord()->getMorphClass(),
-                        'subjectId' => $this->getRecord()->getKey(),
-                        'portal' => false,
-                    ])
-                    ->key('chatter-'.$this->getRecord()->getKey())
-                    ->columnSpan(['default' => 1, 'lg' => 4]),
-            ]),
-        ]);
+        return $schema
+            ->columns(1)
+            ->extraAttributes(['style' => 'width: 100%; max-width: 100%;'], merge: true)
+            ->components([
+                Grid::make(['default' => 1, 'lg' => 12])
+                    ->columnSpanFull()
+                    ->extraAttributes([
+                        'class' => 'fc-record-grid',
+                        'style' => 'width: 100%; max-width: 100%;',
+                    ], merge: true)
+                    ->schema([
+                        Group::make($recordColumn)
+                            ->columnSpan(['default' => 'full', 'lg' => 8])
+                            ->extraAttributes(['style' => 'width: 100%; max-width: 100%;'], merge: true),
+                        Livewire::make(ChatterPanel::class)
+                            ->data(fn (): array => [
+                                'subjectType' => $this->getRecord()->getMorphClass(),
+                                'subjectId' => $this->getRecord()->getKey(),
+                                'portal' => false,
+                            ])
+                            ->key('chatter-'.$this->getRecord()->getKey())
+                            ->columnSpan(['default' => 'full', 'lg' => 4])
+                            ->extraAttributes([
+                                'class' => 'fc-chatter-column',
+                                'style' => 'width: 100%; max-width: 100%;',
+                            ], merge: true),
+                    ]),
+            ]);
+    }
+
+    public function defaultForm(Schema $schema): Schema
+    {
+        $schema = parent::defaultForm($schema);
+
+        // Resource forms default to two columns, and a section spans one of them.
+        // Next to chatter that leaves the record card at half of the 8-column
+        // stack. One column lets the card fill that stack; nested columns()
+        // on a section still lay out its fields.
+        if ($this->chatterIsEnabled()) {
+            $schema->columns(['default' => 1, 'lg' => 1]);
+        }
+
+        return $schema;
+    }
+
+    public function defaultInfolist(Schema $schema): Schema
+    {
+        if (method_exists(get_parent_class($this) ?: '', 'defaultInfolist')) {
+            $schema = parent::defaultInfolist($schema);
+        }
+
+        if ($this->chatterIsEnabled()) {
+            $schema->columns(['default' => 1, 'lg' => 1]);
+        }
+
+        return $schema;
     }
 
     /**

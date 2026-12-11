@@ -44,6 +44,7 @@ class ChatterThread
         ?Model $author = null,
         ?string $emailFrom = null,
         bool $authorize = true,
+        ?string $subtype = null,
     ): Message | ScheduledMessage {
         return $this->service->post(
             $this->record,
@@ -55,6 +56,7 @@ class ChatterThread
             subject: $subject,
             parent: $parent,
             kind: $kind,
+            subtype: $subtype,
             author: $author,
             scheduledAt: $scheduledAt,
             emailFrom: $emailFrom,
@@ -145,7 +147,7 @@ class ChatterThread
         $user ??= auth()->user();
         $query = Message::query()
             ->forSubject($this->record)
-            ->with(['author', 'subtype', 'trackingValues', 'reactions', 'attachments', 'linkPreviews', 'notifications'])
+            ->with(['author', 'subtype', 'trackingValues', 'reactions', 'attachments', 'linkPreviews', 'notifications', 'activity.type'])
             ->latest('id');
 
         if ($publicOnly || ! $this->authorizer->canViewInternal($user, $this->record)) {
