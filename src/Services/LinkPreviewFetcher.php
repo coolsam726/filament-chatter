@@ -93,9 +93,12 @@ class LinkPreviewFetcher
 
         $host = (string) ($parts['host'] ?? '');
 
+        // @codeCoverageIgnoreStart
+        // PHP 8.4+ parse_url never returns http(s) with an empty host; older PHP could.
         if ($host === '') {
             return false;
         }
+        // @codeCoverageIgnoreEnd
 
         foreach ($this->ips($host) as $ip) {
             if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {

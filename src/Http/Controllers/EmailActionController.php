@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 class EmailActionController
 {
-    public function view(Request $request, Message $message): RedirectResponse | Response
+    public function view(Request $request, Message $message): RedirectResponse|Response
     {
         abort_unless($request->hasValidSignature(), 403);
         $record = $message->subject;

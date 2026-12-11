@@ -6,9 +6,10 @@ namespace Coolsam\Chatter\Services;
 
 use BackedEnum;
 use Carbon\CarbonInterface;
-use DateTimeInterface;
 use Coolsam\Chatter\Chatter\Chatter;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use UnitEnum;
@@ -104,7 +105,7 @@ class ValueFormatter
 
         $value = $record->{$relation}();
 
-        if (! $value instanceof \Illuminate\Database\Eloquent\Relations\Relation) {
+        if (! $value instanceof Relation) {
             return null;
         }
 

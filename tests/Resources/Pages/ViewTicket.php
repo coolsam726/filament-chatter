@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Tests\Resources\Pages;
 
-use Filament\Actions\Action;
 use Coolsam\Chatter\Resources\Pages\ChatterViewRecord;
 use Coolsam\Chatter\Tests\Resources\TicketResource;
+use Filament\Actions\Action;
 
 class ViewTicket extends ChatterViewRecord
 {

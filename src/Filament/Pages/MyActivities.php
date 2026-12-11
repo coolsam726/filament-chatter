@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Filament\Pages;
 
+use Coolsam\Chatter\Models\Activity;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -11,7 +12,6 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Coolsam\Chatter\Models\Activity;
 use Illuminate\Database\Eloquent\Builder;
 
 class MyActivities extends Page implements HasTable
@@ -20,9 +20,9 @@ class MyActivities extends Page implements HasTable
 
     protected static bool $isDiscovered = false;
 
-    protected static string | \BackedEnum | null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Chatter';
+    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
 
     protected static ?int $navigationSort = 10;
 

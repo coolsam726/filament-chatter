@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Coolsam\Chatter\Tests;
 
 use Coolsam\Chatter\Installation\ApplicationScanner;
+use Coolsam\Chatter\Installation\InstallationReport;
 use Coolsam\Chatter\Installation\InstallationRequest;
 use Coolsam\Chatter\Installation\Installer;
 use Coolsam\Chatter\Installation\ResourcePlan;
@@ -444,7 +445,7 @@ PHP, $orderResource);
         return (string) preg_replace('/^ {'.$indent.'}/m', '', $contents);
     }
 
-    private function step(\Coolsam\Chatter\Installation\InstallationReport $report, string $step): string
+    private function step(InstallationReport $report, string $step): string
     {
         foreach ($report->rows as [$label, $value]) {
             if ($label === $step) {

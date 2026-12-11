@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Tests\Feature;
 
-use Filament\Facades\Filament;
 use Coolsam\Chatter\Livewire\ChatterPanel;
 use Coolsam\Chatter\Tests\Models\Ticket;
 use Coolsam\Chatter\Tests\Models\User;
@@ -12,6 +11,7 @@ use Coolsam\Chatter\Tests\Policies\TicketAccessPolicy;
 use Coolsam\Chatter\Tests\Policies\UpdateOnlyTicketPolicy;
 use Coolsam\Chatter\Tests\Resources\Pages\ViewTicket;
 use Coolsam\Chatter\Tests\TestCase;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 

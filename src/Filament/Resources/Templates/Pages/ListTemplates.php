@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Filament\Resources\Templates\Pages;
 
-use Filament\Resources\Pages\ListRecords;
 use Coolsam\Chatter\Filament\Resources\Templates\TemplateResource;
+use Filament\Resources\Pages\ListRecords;
 
 class ListTemplates extends ListRecords
 {

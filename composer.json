@@ -4,11 +4,27 @@
     "type": "library",
     "license": "MIT",
     "keywords": [
+        "coolsam",
         "filament",
         "laravel",
         "chatter",
+        "odoo",
         "comments",
-        "activity"
+        "activity",
+        "followers",
+        "tracking"
+    ],
+    "homepage": "https://github.com/coolsam726/filament-chatter",
+    "support": {
+        "issues": "https://github.com/coolsam726/filament-chatter/issues",
+        "source": "https://github.com/coolsam726/filament-chatter"
+    },
+    "authors": [
+        {
+            "name": "Sam Maosa",
+            "email": "maosa.sam@gmail.com",
+            "role": "Developer"
+        }
     ],
     "require": {
         "php": "^8.3",
@@ -18,6 +34,8 @@
         "tangodev-it/filament-emoji-picker": "^3.0"
     },
     "require-dev": {
+        "larastan/larastan": "^3.1",
+        "laravel/pint": "^1.18",
         "orchestra/testbench": "^10.0|^11.0",
         "phpunit/phpunit": "^11.5|^12.0"
     },
@@ -28,7 +46,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Coolsam\\Chatter\\Tests\\": "tests/"
+            "Coolsam\\Chatter\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/"
         }
     },
     "extra": {
@@ -47,6 +66,9 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "scripts": {
-        "test": "vendor/bin/phpunit"
+        "lint": "vendor/bin/pint --test",
+        "analyse": "vendor/bin/phpstan analyse --memory-limit=1G",
+        "test": "vendor/bin/phpunit",
+        "test-coverage": "vendor/bin/phpunit --coverage-text --coverage-clover=build/logs/clover.xml"
     }
 }

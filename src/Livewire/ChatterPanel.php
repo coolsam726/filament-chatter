@@ -5,12 +5,7 @@ declare(strict_types=1);
 namespace Coolsam\Chatter\Livewire;
 
 use Carbon\Carbon;
-use Filament\Actions\Concerns\InteractsWithActions;
-use Filament\Actions\Contracts\HasActions;
-use Filament\Notifications\Notification;
-use Filament\Schemas\Concerns\InteractsWithSchemas;
-use Filament\Schemas\Contracts\HasSchemas;
-use Filament\Schemas\Schema;
+use Coolsam\Chatter\Chatter\Chatter;
 use Coolsam\Chatter\Chatter\ChatterSettings;
 use Coolsam\Chatter\Contracts\ChatterAssistant;
 use Coolsam\Chatter\Contracts\ChatterTranslator;
@@ -19,16 +14,22 @@ use Coolsam\Chatter\Models\Activity;
 use Coolsam\Chatter\Models\ActivityType;
 use Coolsam\Chatter\Models\Attachment;
 use Coolsam\Chatter\Models\CannedResponse;
+use Coolsam\Chatter\Models\Concerns\InteractsWithChatter;
 use Coolsam\Chatter\Models\Follower;
 use Coolsam\Chatter\Models\LinkPreview;
 use Coolsam\Chatter\Models\Message;
 use Coolsam\Chatter\Models\Subtype;
 use Coolsam\Chatter\Models\Template;
-use Coolsam\Chatter\Models\Concerns\InteractsWithChatter;
 use Coolsam\Chatter\Services\ChatterAuthorizer;
 use Coolsam\Chatter\Services\ChatterService;
 use Coolsam\Chatter\Support\ActorRef;
 use Coolsam\Chatter\Support\ChatterChannels;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,9 @@ use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
+/**
+ * @property-read mixed $form
+ */
 class ChatterPanel extends Component implements HasActions, HasSchemas
 {
     use HasChatterActions;
@@ -46,7 +50,7 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
     public string $subjectType = '';
 
     #[Locked]
-    public int | string $subjectId = 0;
+    public int|string $subjectId = 0;
 
     #[Locked]
     public bool $portal = false;
@@ -129,7 +133,7 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
 
     private const JUMP_WINDOW = 10;
 
-    public function mount(string $subjectType, int | string $subjectId, bool $portal = false): void
+    public function mount(string $subjectType, int|string $subjectId, bool $portal = false): void
     {
         $this->subjectType = $subjectType;
         $this->subjectId = $subjectId;
@@ -140,7 +144,7 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
 
         abort_unless(app(ChatterAuthorizer::class)->canView($user, $record), 403);
 
-        $this->mailSubject = \Coolsam\Chatter\Chatter\Chatter::recordLabel($record);
+        $this->mailSubject = Chatter::recordLabel($record);
         $this->form->fill(['body' => '']);
         $this->prefillRecipients();
     }

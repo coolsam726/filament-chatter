@@ -15,6 +15,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -25,9 +26,9 @@ class AuditLog extends Page implements HasTable
 
     protected static bool $isDiscovered = false;
 
-    protected static string | \BackedEnum | null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Chatter';
+    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
 
     protected static ?int $navigationSort = 11;
 
@@ -38,7 +39,7 @@ class AuditLog extends Page implements HasTable
         return __('filament-chatter::chatter.audit_log');
     }
 
-    public function getTitle(): string | \Illuminate\Contracts\Support\Htmlable
+    public function getTitle(): string|Htmlable
     {
         return __('filament-chatter::chatter.audit_log');
     }

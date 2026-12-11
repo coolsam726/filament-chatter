@@ -7,7 +7,23 @@ namespace Coolsam\Chatter\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $key
+ * @property string $name
+ * @property string|null $description
+ * @property bool $internal
+ * @property bool $is_default
+ * @property int $sequence
+ * @property bool $hidden
+ * @property string $subject_type
+ * @property int|null $parent_id
+ * @property string|null $relation_field
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class Subtype extends Model
 {
     protected $table = 'chatter_subtypes';

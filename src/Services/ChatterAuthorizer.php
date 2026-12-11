@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Services;
 
-use Filament\Exceptions\NoDefaultPanelSetException;
-use Filament\Facades\Filament;
 use Coolsam\Chatter\Chatter\Chatter;
 use Coolsam\Chatter\Chatter\ChatterRegistry;
 use Coolsam\Chatter\Chatter\ChatterSettings;
 use Coolsam\Chatter\Models\Message;
+use Filament\Exceptions\NoDefaultPanelSetException;
+use Filament\Facades\Filament;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
@@ -48,7 +49,8 @@ class ChatterAuthorizer
         // Gate::check() denies a missing update() method. Filament still opens
         // the record unless strict authorization is on. Follow that, the same
         // way canView() does, so the composer is on the pages the user can open.
-        $ability = ChatterRegistry::get($record)?->postAbility ?? 'update';
+        $configuration = ChatterRegistry::get($record);
+        $ability = $configuration !== null ? $configuration->postAbility : 'update';
 
         return $this->filamentAllows($user, $record, $ability);
     }
@@ -159,13 +161,19 @@ class ChatterAuthorizer
             return false;
         }
 
-        $response = invade(Gate::forUser($user))->callBeforeCallbacks($user, $ability, [$record]);
+        $gate = Gate::forUser($user);
+        $callBeforeCallbacks = \Closure::bind(
+            fn (Authenticatable $user, string $ability, array $arguments) => $this->callBeforeCallbacks($user, $ability, $arguments),
+            $gate,
+            $gate,
+        );
+        $response = $callBeforeCallbacks($user, $ability, [$record]);
 
         if (($response !== null) && (! $response)) {
             return false;
         }
 
-        if ($response instanceof \Illuminate\Auth\Access\Response) {
+        if ($response instanceof Response) {
             return $response->allowed();
         }
 
@@ -174,14 +182,23 @@ class ChatterAuthorizer
 
     protected function authorizationIsStrict(): bool
     {
+        // @codeCoverageIgnoreStart
+        // Filament is a hard dependency; this guard is for non-Filament hosts only.
         if (! class_exists(Filament::class)) {
             return false;
         }
+        // @codeCoverageIgnoreEnd
 
+        // isAuthorizationStrict() does not declare NoDefaultPanelSetException, but
+        // resolving the default panel can still throw when none is configured.
         try {
             return Filament::isAuthorizationStrict();
-        } catch (NoDefaultPanelSetException) {
-            return false;
+        } catch (\Throwable $exception) {
+            if ($exception instanceof NoDefaultPanelSetException) {
+                return false;
+            }
+
+            throw $exception;
         }
     }
 

@@ -7,6 +7,7 @@ namespace Coolsam\Chatter\Tests\Feature;
 use Coolsam\Chatter\Filament\Pages\AuditLog;
 use Coolsam\Chatter\Models\Message;
 use Coolsam\Chatter\Tests\Models\Order;
+use Coolsam\Chatter\Tests\Models\Ticket;
 use Coolsam\Chatter\Tests\Models\User;
 use Coolsam\Chatter\Tests\TestCase;
 use Filament\Facades\Filament;
@@ -84,7 +85,7 @@ class AuditLogTest extends TestCase
             'can_update' => true,
         ]);
         $order = Order::query()->create(['reference' => 'SO-FILTER', 'status' => 'draft']);
-        $ticket = \Coolsam\Chatter\Tests\Models\Ticket::query()->create([
+        $ticket = Ticket::query()->create([
             'name' => 'Ticket for audit',
         ]);
 

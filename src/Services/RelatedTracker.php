@@ -309,5 +309,4 @@ class RelatedTracker
 
         return $changes;
     }
-
 }

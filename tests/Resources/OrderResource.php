@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Tests\Resources;
 
-use Filament\Forms\Components\TextInput;
-use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
 use Coolsam\Chatter\Chatter\Chatter;
 use Coolsam\Chatter\Resources\Concerns\HasChatter;
 use Coolsam\Chatter\Tests\Models\Order;
 use Coolsam\Chatter\Tests\Resources\Pages\EditOrder;
 use Coolsam\Chatter\Tests\Resources\Pages\ListOrders;
 use Coolsam\Chatter\Tests\Resources\RelationManagers\OrderItemsRelationManager;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 
 class OrderResource extends Resource
 {

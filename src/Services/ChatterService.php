@@ -9,7 +9,6 @@ use Coolsam\Chatter\Chatter\Chatter;
 use Coolsam\Chatter\Chatter\ChatterContext;
 use Coolsam\Chatter\Chatter\ChatterRegistry;
 use Coolsam\Chatter\Chatter\ChatterSettings;
-use Coolsam\Chatter\Chatter\SubtypeDefinition;
 use Coolsam\Chatter\Contracts\ChatterChannel;
 use Coolsam\Chatter\Events\ChatterUpdated;
 use Coolsam\Chatter\Models\Activity;
@@ -27,11 +26,14 @@ use Coolsam\Chatter\Models\TrackingValue;
 use Coolsam\Chatter\Support\ActorRef;
 use Coolsam\Chatter\Support\ChatterChannels;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -79,7 +81,7 @@ class ChatterService
         ?string $emailFrom = null,
         bool $authorize = true,
         bool $notify = true,
-    ): Message | ScheduledMessage {
+    ): Message|ScheduledMessage {
         $configuration = $this->configuration($record);
 
         if ($authorize) {
@@ -490,7 +492,7 @@ class ChatterService
         $configuration = $this->configuration($record);
         $items = collect();
 
-        foreach ($configuration?->suggestRecipients ?? [] as $field) {
+        foreach ($configuration !== null ? $configuration->suggestRecipients : [] as $field) {
             $related = $this->relatedFromField($record, $field);
 
             if ($related instanceof Model) {
@@ -651,11 +653,13 @@ class ChatterService
                 ->with('lines')
                 ->first();
 
-            $lines = $plan?->lines->map(fn (ActivityPlanLine $line): array => [
-                'type' => $line->type_key,
-                'delay' => $line->delay,
-                'summary' => $line->summary,
-            ])->all() ?? [];
+            $lines = $plan === null
+                ? []
+                : $plan->lines->map(fn (ActivityPlanLine $line): array => [
+                    'type' => $line->type_key,
+                    'delay' => $line->delay,
+                    'summary' => $line->summary,
+                ])->all();
         }
 
         $activities = collect();
@@ -676,7 +680,7 @@ class ChatterService
     {
         $configuration = $this->configuration($record);
 
-        foreach ($configuration?->activityPlans ?? [] as $key => $lines) {
+        foreach ($configuration !== null ? $configuration->activityPlans : [] as $key => $lines) {
             $plan = ActivityPlan::query()->updateOrCreate(
                 ['key' => $key, 'subject_type' => $record->getMorphClass()],
                 ['name' => Str::headline($key)],
@@ -695,9 +699,6 @@ class ChatterService
         }
     }
 
-    /**
-     * @return Message
-     */
     public function sendTemplate(Model $record, string $templateKey, bool $authorize = true): Message
     {
         $template = Template::findFor($templateKey, $record->getMorphClass());
@@ -734,7 +735,7 @@ class ChatterService
         }
 
         try {
-            return \Illuminate\Support\Facades\Blade::render($template, ['record' => $record]);
+            return Blade::render($template, ['record' => $record]);
         } catch (\Throwable) {
             return (string) $rendered;
         }
@@ -853,7 +854,7 @@ class ChatterService
 
     public function ensureSubtypes(?Chatter $configuration): void
     {
-        if ($configuration === null || ! \Illuminate\Support\Facades\Schema::hasTable('chatter_subtypes')) {
+        if ($configuration === null || ! Schema::hasTable('chatter_subtypes')) {
             return;
         }
 
@@ -881,7 +882,8 @@ class ChatterService
     }
 
     /**
-     * @param  array<int, string>  $blacklisted
+     * @param  array<int, mixed>  $models
+     * @return array<int, string>
      */
     public function blacklistedEmails(array $models): array
     {
@@ -1016,7 +1018,7 @@ class ChatterService
 
                 $relation = $probe->{$rule['relation']}();
 
-                if (! $relation instanceof \Illuminate\Database\Eloquent\Relations\Relation) {
+                if (! $relation instanceof Relation) {
                     continue;
                 }
 
@@ -1111,8 +1113,8 @@ class ChatterService
             return Carbon::parse($due);
         }
 
-        $count = $type?->delay_count ?? 0;
-        $unit = $type?->delay_unit ?? 'days';
+        $count = $type !== null ? $type->delay_count : 0;
+        $unit = $type !== null ? $type->delay_unit : 'days';
 
         return match ($unit) {
             'hours' => now()->addHours($count),

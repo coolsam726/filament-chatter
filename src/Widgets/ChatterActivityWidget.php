@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Widgets;
 
-use Filament\Widgets\Widget;
 use Coolsam\Chatter\Models\Activity;
+use Filament\Widgets\Widget;
 
 class ChatterActivityWidget extends Widget
 {
@@ -13,7 +13,7 @@ class ChatterActivityWidget extends Widget
 
     protected string $view = 'chatter::widgets.activities';
 
-    protected int | string | array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 'full';
 
     protected function getViewData(): array
     {

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Workbench\App\Providers;
 
+use Coolsam\Chatter\ChatterPlugin;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Coolsam\Chatter\ChatterPlugin;
 
 class WorkbenchPanelProvider extends PanelProvider
 {

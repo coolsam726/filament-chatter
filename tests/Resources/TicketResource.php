@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Tests\Resources;
 
-use Filament\Forms\Components\TextInput;
-use Filament\Resources\Resource;
-use Filament\Schemas\Schema;
 use Coolsam\Chatter\Resources\Concerns\HasChatter;
 use Coolsam\Chatter\Tests\Models\Ticket;
 use Coolsam\Chatter\Tests\Resources\Pages\ListTickets;
 use Coolsam\Chatter\Tests\Resources\Pages\ViewTicket;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 
 class TicketResource extends Resource
 {

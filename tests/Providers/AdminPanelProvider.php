@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Tests\Providers;
 
-use Filament\Panel;
-use Filament\PanelProvider;
 use Coolsam\Chatter\ChatterPlugin;
 use Coolsam\Chatter\Tests\Resources\OrderResource;
 use Coolsam\Chatter\Tests\Resources\TicketResource;
+use Filament\Panel;
+use Filament\PanelProvider;
 
 class AdminPanelProvider extends PanelProvider
 {

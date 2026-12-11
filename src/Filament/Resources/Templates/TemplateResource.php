@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Filament\Resources\Templates;
 
+use Coolsam\Chatter\Filament\Resources\Templates\Pages\ListTemplates;
+use Coolsam\Chatter\Models\Template;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -14,8 +16,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Coolsam\Chatter\Filament\Resources\Templates\Pages\ListTemplates;
-use Coolsam\Chatter\Models\Template;
 
 class TemplateResource extends Resource
 {
@@ -23,9 +23,9 @@ class TemplateResource extends Resource
 
     protected static bool $isDiscovered = false;
 
-    protected static string | \BackedEnum | null $navigationIcon = Heroicon::OutlinedEnvelope;
+    protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Chatter';
+    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
 
     protected static ?string $navigationLabel = 'Templates';
 

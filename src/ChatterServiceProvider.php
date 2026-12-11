@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter;
 
-use Filament\Facades\Filament;
 use Coolsam\Chatter\Chatter\ChatterRegistry;
 use Coolsam\Chatter\Chatter\ChatterSettings;
 use Coolsam\Chatter\Console\IngestEmailCommand;
@@ -14,6 +13,7 @@ use Coolsam\Chatter\Livewire\ChatterPanel;
 use Coolsam\Chatter\Services\ChatterAuthorizer;
 use Coolsam\Chatter\Services\RelatedTracker;
 use Coolsam\Chatter\Support\ChatterChannels;
+use Filament\Facades\Filament;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
@@ -85,9 +85,12 @@ class ChatterServiceProvider extends PackageServiceProvider
         });
 
         $this->app->booted(function (): void {
+            // @codeCoverageIgnoreStart
+            // Filament is a hard dependency; this guard is for non-Filament hosts only.
             if (! class_exists(Filament::class)) {
                 return;
             }
+            // @codeCoverageIgnoreEnd
 
             ChatterRegistry::discoverInstalledPanels();
         });

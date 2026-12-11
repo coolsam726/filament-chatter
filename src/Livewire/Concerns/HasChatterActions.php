@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Livewire\Concerns;
 
+use Coolsam\Chatter\Models\ActivityType;
+use Coolsam\Chatter\Models\Follower;
+use Coolsam\Chatter\Models\Message;
+use Coolsam\Chatter\Services\ChatterAuthorizer;
+use Coolsam\Chatter\Services\ChatterService;
+use Coolsam\Chatter\Support\ActorRef;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -16,15 +23,10 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View as SchemaView;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
-use Coolsam\Chatter\Models\ActivityType;
-use Coolsam\Chatter\Models\Follower;
-use Coolsam\Chatter\Models\Message;
-use Coolsam\Chatter\Services\ChatterAuthorizer;
-use Coolsam\Chatter\Services\ChatterService;
-use Coolsam\Chatter\Support\ActorRef;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 trait HasChatterActions
@@ -173,7 +175,7 @@ trait HasChatterActions
 
                 return [
                     'type' => 'todo',
-                    'summary' => (string) ($type?->name ?? 'To-do'),
+                    'summary' => $type instanceof ActivityType ? (string) $type->name : 'To-do',
                     'due' => null,
                     'assignee' => $user instanceof Model
                         ? $user->getMorphClass().'|'.$user->getKey()
@@ -193,7 +195,7 @@ trait HasChatterActions
                         $typeNames = array_values($this->activityTypeOptions());
 
                         if ($summary === '' || in_array($summary, $typeNames, true)) {
-                            $set('summary', (string) ($type?->name ?? ''));
+                            $set('summary', $type instanceof ActivityType ? (string) $type->name : '');
                         }
                     }),
                 TextInput::make('summary')
@@ -276,7 +278,7 @@ trait HasChatterActions
                             ->limit(20)
                             ->get()
                             ->mapWithKeys(fn (Message $message): array => [
-                                $message->id => \Illuminate\Support\Str::limit(trim(strip_tags((string) $message->body)), 80),
+                                $message->id => Str::limit(trim(strip_tags((string) $message->body)), 80),
                             ])
                             ->all();
                     })
@@ -435,14 +437,13 @@ trait HasChatterActions
     protected function richBodyToHtml(mixed $body): string
     {
         if (is_array($body)) {
-            return \Filament\Forms\Components\RichEditor\RichContentRenderer::make($body)->toHtml();
+            return RichContentRenderer::make($body)->toHtml();
         }
 
         return (string) $body;
     }
 
     /**
-     * @param  mixed  $uploads
      * @return array<int, UploadedFile>
      */
     protected function normalizeUploads(mixed $uploads): array

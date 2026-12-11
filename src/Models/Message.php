@@ -6,6 +6,7 @@ namespace Coolsam\Chatter\Models;
 
 use Coolsam\Chatter\Chatter\ChatterSettings;
 use Coolsam\Chatter\Services\HtmlSanitizer;
+use Coolsam\Chatter\Support\ActorRef;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,37 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int $id
+ * @property string $uuid
+ * @property string $subject_type
+ * @property int $subject_id
+ * @property string|null $author_type
+ * @property int|null $author_id
+ * @property int|null $subtype_id
+ * @property int|null $parent_id
+ * @property string $kind
+ * @property string|null $mail_subject
+ * @property string|null $body
+ * @property string|null $record_label
+ * @property string|null $email_message_id
+ * @property string|null $email_from
+ * @property Carbon|null $edited_at
+ * @property Carbon|null $pinned_at
+ * @property Carbon|null $scheduled_at
+ * @property array<mixed>|null $to_recipients
+ * @property array<mixed>|null $cc_recipients
+ * @property array<mixed>|null $mentioned
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property-read Model|null $author
+ * @property-read Model|null $subject
+ * @property-read Subtype|null $subtype
+ * @property-read Message|null $parent
+ */
 class Message extends Model
 {
     use SoftDeletes;
@@ -56,6 +87,9 @@ class Message extends Model
         return $this->hasMany(self::class, 'parent_id');
     }
 
+    /**
+     * @return HasMany<TrackingValue, $this>
+     */
     public function trackingValues(): HasMany
     {
         return $this->hasMany(TrackingValue::class, 'message_id')->orderBy('sort');
@@ -91,7 +125,7 @@ class Message extends Model
         $author = $this->author;
 
         if ($author instanceof Model) {
-            return \Coolsam\Chatter\Support\ActorRef::name($author);
+            return ActorRef::name($author);
         }
 
         if (filled($this->email_from)) {

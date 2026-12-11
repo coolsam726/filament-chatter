@@ -5,10 +5,6 @@ declare(strict_types=1);
 namespace Coolsam\Chatter;
 
 use Closure;
-use Filament\Contracts\Plugin;
-use Filament\Panel;
-use Filament\Support\Assets\Css;
-use Filament\View\PanelsRenderHook;
 use Coolsam\Chatter\Chatter\ChatterRegistry;
 use Coolsam\Chatter\Chatter\ChatterSettings;
 use Coolsam\Chatter\Filament\Pages\AuditLog;
@@ -18,7 +14,11 @@ use Coolsam\Chatter\Filament\Resources\Aliases\AliasResource;
 use Coolsam\Chatter\Filament\Resources\Blacklists\BlacklistResource;
 use Coolsam\Chatter\Filament\Resources\CannedResponses\CannedResponseResource;
 use Coolsam\Chatter\Filament\Resources\Templates\TemplateResource;
+use Filament\Contracts\Plugin;
+use Filament\Panel;
+use Filament\Support\Assets\Css;
 use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 
 class ChatterPlugin implements Plugin
 {

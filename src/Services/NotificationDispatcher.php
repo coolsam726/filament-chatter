@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Services;
 
-use Filament\Notifications\Notification as FilamentNotification;
 use Coolsam\Chatter\Mail\ChatterMessageMail;
 use Coolsam\Chatter\Models\Blacklist;
 use Coolsam\Chatter\Models\ChatterNotification;
@@ -12,6 +11,7 @@ use Coolsam\Chatter\Models\Follower;
 use Coolsam\Chatter\Models\Message;
 use Coolsam\Chatter\Models\Preference;
 use Coolsam\Chatter\Support\ActorRef;
+use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Mail;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Coolsam\Chatter\Schemas;
 
-use Filament\Schemas\Components\Livewire;
 use Coolsam\Chatter\Livewire\ChatterPanel;
+use Filament\Schemas\Components\Livewire;
 use Illuminate\Database\Eloquent\Model;
 
 class ChatterEntry
