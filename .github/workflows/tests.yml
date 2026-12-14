@@ -65,7 +65,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      fail-fast: true
+      # Keep sibling PHP versions running so one failure does not hide another.
+      fail-fast: false
       matrix:
         php: ['8.3', '8.4']
         stability: [prefer-stable]
@@ -110,6 +111,7 @@ jobs:
           php-version: '8.4'
           extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, intl, fileinfo
           coverage: pcov
+          ini-values: pcov.directory=src
           tools: composer:v2
 
       - name: Install dependencies
@@ -119,3 +121,6 @@ jobs:
         run: |
           mkdir -p build/logs
           vendor/bin/phpunit --colors=always --coverage-text --coverage-clover=build/logs/clover.xml
+
+      - name: Assert 100% line coverage of src/
+        run: php bin/assert-coverage.php build/logs/clover.xml

@@ -48,10 +48,10 @@ trait HasChatterPanel
 
     public function defaultInfolist(Schema $schema): Schema
     {
-        $parent = get_parent_class($this);
-
-        if (is_string($parent) && is_callable([$parent, 'defaultInfolist'])) {
-            $schema = $parent::defaultInfolist($schema);
+        // parent:: skips this trait; get_parent_class($this) re-entered it and OOMed.
+        // EditRecord has no defaultInfolist — keep the callable guard for that host.
+        if (is_callable([parent::class, 'defaultInfolist'])) {
+            $schema = parent::defaultInfolist($schema);
         }
 
         if ($this->chatterIsEnabled()) {
