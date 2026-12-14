@@ -12,6 +12,44 @@ Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, interna
 
 ![Filament Chatter](./docs/images/filament-2560x1440.jpg)
 
+## Contents
+
+- [Overview](#overview)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Tracking](#tracking)
+- [Authorization](#authorization)
+- [Configuration](#configuration)
+- [Built-in pages](#built-in-pages)
+- [Security](#security)
+- [Testing](#testing)
+- [License](#license)
+
+## Overview
+
+Filament Chatter adds a sticky **chatter panel** to Filament resource Edit and View pages. The thread behaves like Odoo’s chatter: external messages, internal discussion, notes, scheduled activities, followers, and automatic posts when tracked fields change.
+
+The panel supports **light and dark** Filament themes, **rich-text** composition (mentions, attachments, emoji reactions), and optional **inbound email** so replies land on the correct record.
+
+## Screenshots
+
+**Record view with the chatter panel** — messages, field tracking, notes, activities, attachments, and subtype filters on one timeline.
+
+| Light | Dark |
+|-------|------|
+| ![Chatter on a Filament record page (light)](./docs/images/chatter-record-light.jpg) | ![Chatter on a Filament record page (dark)](./docs/images/chatter-record-dark.jpg) |
+
+**External message composer** — send mail-style messages to followers with a rich-text editor and file uploads.
+
+![External message modal](./docs/images/external-message.jpg)
+
+The hero image above shows the same UI with a fused light/dark preview:
+
+![Light and dark chatter](./docs/images/chatter-light-dark.jpg)
+
 ## Features
 
 - **Odoo-style chatter panel** beside Edit / View record pages
@@ -21,7 +59,7 @@ Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, interna
 - **Attachments** with download authorization aligned to record access
 - **Emoji reactions** (via [`tangodev-it/filament-emoji-picker`](https://github.com/TangoDev-it/filament-emoji-picker))
 - **Audit log** and **My activities** Filament pages
-- **Install command** that wires panels, models, and resources
+- **Install command** with a short default path for existing apps
 
 ## Requirements
 
@@ -39,7 +77,9 @@ The emoji picker package is a hard Composer dependency — installing Filament C
 composer require coolsam/filament-chatter
 ```
 
-Run the installer (publishes config/migrations and registers the plugin on your panel providers):
+### Quick install (existing Filament app)
+
+The default installer publishes config and migrations, runs migrations, and registers `ChatterPlugin` on your panel providers:
 
 ```bash
 php artisan filament-chatter:install
@@ -47,17 +87,17 @@ php artisan filament-chatter:install
 
 Alias: `php artisan chatter:install`.
 
-Options:
-
 | Flag | Purpose |
 |------|---------|
 | `--advanced` | Full wizard for mail/config, models, and resources |
 | `--no-migrate` | Publish migrations without running them |
 | `--skip-panels` | Do not edit panel providers |
 
-On an existing app, the default path is short: publish, migrate, register the plugin. Use `--advanced` (or answer “Advanced setup” in the short wizard) to wire models and resources. You can also register manually:
+Non-interactive installs use the same short path: `php artisan filament-chatter:install -n`.
 
-Register the plugin on your Filament panel:
+### Manual registration
+
+You can register the plugin yourself after publish/migrate:
 
 ```php
 use Coolsam\Chatter\ChatterPlugin;
@@ -70,7 +110,7 @@ public function panel(Panel $panel): Panel
 }
 ```
 
-Optional plugin configuration:
+### Plugin options
 
 ```php
 ChatterPlugin::make()
@@ -80,6 +120,8 @@ ChatterPlugin::make()
     ->internalUsing(fn ($user) => (bool) $user->is_internal)
     ->externalContact(\App\Models\Contact::class);
 ```
+
+Use `filament-chatter:install --advanced` if you want the installer to wire `chatter()` methods, model traits, mentionables, and mail settings interactively.
 
 ## Usage
 
