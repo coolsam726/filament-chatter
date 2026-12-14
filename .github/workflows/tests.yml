@@ -139,3 +139,15 @@ jobs:
 
       - name: Assert 100% line coverage of src/
         run: php bin/assert-coverage.php build/logs/clover.xml
+
+      - name: Upload coverage to Codecov
+        if: matrix.php == '8.4'
+        uses: codecov/codecov-action@671740ac38dd9b0130fbe1cec585b89eea48d3de # v5.5.2
+        with:
+          files: build/logs/clover.xml
+          disable_search: true
+          flags: php
+          name: php-${{ matrix.php }}
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+          verbose: true

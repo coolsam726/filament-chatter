@@ -185,7 +185,6 @@ class InstallationGapsTest extends TestCase
                 pages: 'view',
             ),
         ];
-        $req->writeEnvironment = true;
         $req->mailDomain = 'gap.com';
         $req->writeInboundToken = true;
         $req->inboundToken = 'tok with spaces';
@@ -213,7 +212,6 @@ class InstallationGapsTest extends TestCase
         $req4->publishConfig = false;
         $req4->publishMigrations = false;
         $req4->migrate = false;
-        $req4->writeEnvironment = true;
         $req4->mailDomain = 'x.com';
         $req4->panels = [];
         $req4->models = [];
@@ -225,7 +223,6 @@ class InstallationGapsTest extends TestCase
         $req5->publishConfig = false;
         $req5->publishMigrations = false;
         $req5->migrate = false;
-        $req5->writeEnvironment = true;
         $req5->mailDomain = 'domain with space';
         $req5->writeInboundToken = true;
         $req5->inboundToken = 'plain';

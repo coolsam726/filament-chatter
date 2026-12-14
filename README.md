@@ -3,14 +3,14 @@
 Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, internal notes, activities, followers, field tracking, related-line tracking, attachments, reactions, and an audit log on any record.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/coolsam726/filament-chatter/tests.yml?branch=main&label=CI&style=for-the-badge&logo=github)](https://github.com/coolsam726/filament-chatter/actions/workflows/tests.yml)
-[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen?style=for-the-badge)](https://github.com/coolsam726/filament-chatter/actions/workflows/tests.yml)
+[![Coverage](https://img.shields.io/codecov/c/github/coolsam726/filament-chatter?style=for-the-badge)](https://codecov.io/gh/coolsam726/filament-chatter)
 [![Filament](https://img.shields.io/badge/Filament-5.x-fdae4b?style=for-the-badge)](https://filamentphp.com)
 [![Packagist Downloads](https://img.shields.io/packagist/dt/coolsam/filament-chatter?style=for-the-badge&logo=packagist&logoColor=white)](https://packagist.org/packages/coolsam/filament-chatter)
 [![PHP Version](https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net)
 [![License](https://img.shields.io/github/license/coolsam726/filament-chatter?style=for-the-badge)](LICENSE.md)
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/coolsam/filament-chatter?style=for-the-badge&logo=packagist&logoColor=white)](https://packagist.org/packages/coolsam/filament-chatter)
 
-> Coverage badge is static at 100% until Codecov (or similar) is wired; the CI **Coverage** job enforces it on every PR.
+> CI uploads Clover coverage to [Codecov](https://codecov.io/gh/coolsam726/filament-chatter) from the PHP 8.4 Coverage job. The same job still asserts **100% line coverage of `src/`**. Add a `CODECOV_TOKEN` repository secret (from the Codecov GitHub app) so uploads authenticate.
 
 ## Features
 
@@ -160,6 +160,22 @@ Embed the same thread outside the panel:
 ```
 
 You can also embed via `Coolsam\Chatter\Schemas\ChatterEntry::make()` in a Filament schema.
+
+### Live updates (Laravel Echo)
+
+When broadcasting is enabled (`BROADCAST_CONNECTION` is not `null` / `log`), the panel listens on the record’s private channel and refreshes after posts. Configure Echo / Reverb / Pusher in the host app as usual — the package only emits `ChatterUpdated` when broadcasting is on.
+
+### Host extensions
+
+Ship your own classes and bind them on the plugin:
+
+| Binding | Contract | Purpose |
+|---------|----------|---------|
+| `->assistant(MyAssistant::class)` | `Coolsam\Chatter\Contracts\ChatterAssistant` | Draft / summarize helpers in the composer |
+| `->translator(MyTranslator::class)` | `Coolsam\Chatter\Contracts\ChatterTranslator` | Translate message HTML |
+| `->channel(MySmsChannel::class)` | `Coolsam\Chatter\Contracts\ChatterChannel` | Extra outbound kinds (SMS / WhatsApp, etc.) |
+
+The plugin ships database notifications and mail only; channel drivers are host-provided.
 
 ## Tracking
 

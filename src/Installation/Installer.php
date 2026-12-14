@@ -372,9 +372,7 @@ class Installer
             $contents = rtrim($contents, "\r\n").$newline.$line.$newline;
         }
 
-        $this->write($path, $contents);
-
-        return true;
+        return $this->write($path, $contents);
     }
 
     private function envLiteral(string $value): string
@@ -442,8 +440,8 @@ class Installer
         return $contents === false ? null : $contents;
     }
 
-    private function write(string $path, string $contents): void
+    private function write(string $path, string $contents): bool
     {
-        file_put_contents($path, $contents);
+        return @file_put_contents($path, $contents) !== false;
     }
 }
