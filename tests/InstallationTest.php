@@ -61,6 +61,56 @@ class InstallationTest extends TestCase
         $this->assertSame('2 already registered', $this->step($again, 'Panels'));
     }
 
+    public function test_quick_install_can_skip_migrate_and_panels(): void
+    {
+        $this->root = $this->scaffold();
+        $migrated = false;
+        $package = dirname(__DIR__);
+        $installer = new Installer(
+            scanner: new ApplicationScanner($this->root),
+            publishConfig: function (bool $force) use ($package): void {
+                $target = $this->root.'/config/chatter.php';
+
+                if (is_file($target) && ! $force) {
+                    return;
+                }
+
+                if (! is_dir(dirname($target))) {
+                    mkdir(dirname($target), 0777, true);
+                }
+
+                copy($package.'/config/chatter.php', $target);
+            },
+            publishMigrations: function () use ($package): void {
+                $target = $this->root.'/database/migrations';
+
+                if (! is_dir($target)) {
+                    mkdir($target, 0777, true);
+                }
+
+                foreach (glob($package.'/database/migrations/*.php') ?: [] as $source) {
+                    copy($source, $target.'/'.basename($source));
+                }
+            },
+            migrate: function () use (&$migrated): int {
+                $migrated = true;
+
+                return 0;
+            },
+        );
+
+        $report = $installer->run(InstallationRequest::quick(migrate: false, registerPanels: false));
+
+        $this->assertFalse($migrated);
+        $this->assertSame('Skipped', $this->step($report, 'Database'));
+        $this->assertSame('None registered', $this->step($report, 'Panels'));
+        $this->assertFileExists($this->root.'/config/chatter.php');
+        $this->assertStringNotContainsString(
+            '->plugin(',
+            (string) file_get_contents($this->root.'/app/Providers/Filament/AdminPanelProvider.php'),
+        );
+    }
+
     public function test_install_writes_the_choices_into_the_app(): void
     {
         $this->root = $this->scaffold();

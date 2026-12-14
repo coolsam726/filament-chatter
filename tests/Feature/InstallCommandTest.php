@@ -16,5 +16,8 @@ class InstallCommandTest extends TestCase
 
         $this->assertInstanceOf(InstallCommand::class, $command);
         $this->assertContains('chatter:install', $command->getAliases());
+        $this->assertTrue($command->getDefinition()->hasOption('advanced'));
+        $this->assertTrue($command->getDefinition()->hasOption('no-migrate'));
+        $this->assertTrue($command->getDefinition()->hasOption('skip-panels'));
     }
 }

@@ -10,6 +10,11 @@ use RecursiveIteratorIterator;
 
 class ApplicationScanner
 {
+    /**
+     * @var array<string, string>|null
+     */
+    private ?array $modelsCache = null;
+
     public function __construct(private string $root) {}
 
     public function root(): string
@@ -59,10 +64,21 @@ class ApplicationScanner
      */
     public function panels(): array
     {
-        return $this->discover(
-            $this->root.'/app',
-            fn (string $contents): bool => preg_match('/class\s+[A-Za-z0-9_]+\s+extends\s+PanelProvider\b/', $contents) === 1,
-        );
+        $accepts = fn (string $contents): bool => preg_match('/class\s+[A-Za-z0-9_]+\s+extends\s+PanelProvider\b/', $contents) === 1;
+
+        foreach ([
+            $this->root.'/app/Providers/Filament',
+            $this->root.'/app/Filament',
+            $this->root.'/app/Providers',
+        ] as $directory) {
+            $found = $this->discover($directory, $accepts);
+
+            if ($found !== []) {
+                return $found;
+            }
+        }
+
+        return $this->discover($this->root.'/app', $accepts);
     }
 
     /**
@@ -70,7 +86,7 @@ class ApplicationScanner
      */
     public function models(): array
     {
-        return $this->discover($this->root.'/app/Models', fn (): bool => true);
+        return $this->modelsCache ??= $this->discover($this->root.'/app/Models', fn (): bool => true);
     }
 
     /**
@@ -78,10 +94,20 @@ class ApplicationScanner
      */
     public function resources(): array
     {
-        return $this->discover(
-            $this->root.'/app',
-            fn (string $contents): bool => preg_match('/class\s+[A-Za-z0-9_]+\s+extends\s+Resource\b/', $contents) === 1,
-        );
+        $accepts = fn (string $contents): bool => preg_match('/class\s+[A-Za-z0-9_]+\s+extends\s+Resource\b/', $contents) === 1;
+
+        foreach ([
+            $this->root.'/app/Filament/Resources',
+            $this->root.'/app/Filament',
+        ] as $directory) {
+            $found = $this->discover($directory, $accepts);
+
+            if ($found !== []) {
+                return $found;
+            }
+        }
+
+        return $this->discover($this->root.'/app', $accepts);
     }
 
     /**
