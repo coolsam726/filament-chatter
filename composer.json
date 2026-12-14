@@ -69,6 +69,10 @@
         "lint": "vendor/bin/pint --test",
         "analyse": "vendor/bin/phpstan analyse --memory-limit=1G",
         "test": "vendor/bin/phpunit",
-        "test-coverage": "vendor/bin/phpunit --coverage-text --coverage-clover=build/logs/clover.xml"
+        "test-coverage": [
+            "@php -r \"is_dir('build/logs') || mkdir('build/logs', 0777, true);\"",
+            "vendor/bin/phpunit --coverage-text --coverage-clover=build/logs/clover.xml",
+            "@php bin/assert-coverage.php build/logs/clover.xml"
+        ]
     }
 }

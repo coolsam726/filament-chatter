@@ -198,7 +198,10 @@ class ChatterAuthorizer
                 return false;
             }
 
+            // @codeCoverageIgnoreStart
+            // Unexpected failures from Filament panel resolution should surface.
             throw $exception;
+            // @codeCoverageIgnoreEnd
         }
     }
 
