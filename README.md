@@ -10,6 +10,8 @@ Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, interna
 [![License](https://img.shields.io/github/license/coolsam726/filament-chatter?style=for-the-badge)](LICENSE.md)
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/coolsam/filament-chatter?style=for-the-badge&logo=packagist&logoColor=white)](https://packagist.org/packages/coolsam/filament-chatter)
 
+![Filament Chatter](./docs/images/filament-2560x1440.jpg)
+
 > CI uploads Clover coverage to [Codecov](https://codecov.io/gh/coolsam726/filament-chatter) from the PHP 8.4 Coverage job. The same job still asserts **100% line coverage of `src/`**. Add a `CODECOV_TOKEN` repository secret (from the Codecov GitHub app) so uploads authenticate.
 
 ## Features
