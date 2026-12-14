@@ -742,6 +742,13 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
         $this->mountAction('external', ['forwardId' => $messageId]);
     }
 
+    public function openEditMessage(int $messageId): void
+    {
+        $message = Message::query()->forSubject($this->record())->findOrFail($messageId);
+        abort_unless(app(ChatterAuthorizer::class)->canEditMessage(auth()->user(), $message), 403);
+        $this->mountAction('editMessage', ['messageId' => $messageId]);
+    }
+
     public function loadOlder(): void
     {
         $query = $this->threadMessages();

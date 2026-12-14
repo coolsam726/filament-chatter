@@ -18,6 +18,7 @@ use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View as SchemaView;
@@ -26,6 +27,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -41,6 +43,7 @@ trait HasChatterActions
             ->modalSubmitActionLabel('Send')
             ->visible(fn (): bool => $this->canUseComposer())
             ->extraAttributes(['class' => 'fc-action-mode is-external'], merge: true)
+            ->extraModalWindowAttributes(['class' => 'fc-slideover is-external'], merge: true)
             ->fillForm(function (array $arguments): array {
                 $body = '';
                 $recipients = $this->followerRecipientOptions(keysOnly: true);
@@ -102,6 +105,7 @@ trait HasChatterActions
             ->modalSubmitActionLabel('Send')
             ->visible(fn (): bool => $this->canUseInternalComposer())
             ->extraAttributes(['class' => 'fc-action-mode is-internal'], merge: true)
+            ->extraModalWindowAttributes(['class' => 'fc-slideover is-internal'], merge: true)
             ->fillForm([
                 'body' => '',
                 'attachments' => [],
@@ -136,6 +140,7 @@ trait HasChatterActions
             ->modalSubmitActionLabel('Log')
             ->visible(fn (): bool => $this->canUseInternalComposer())
             ->extraAttributes(['class' => 'fc-action-mode is-note'], merge: true)
+            ->extraModalWindowAttributes(['class' => 'fc-slideover is-note'], merge: true)
             ->fillForm([
                 'body' => '',
                 'attachments' => [],
@@ -169,6 +174,7 @@ trait HasChatterActions
             ->modalSubmitActionLabel('Save')
             ->visible(fn (): bool => ! $this->portal)
             ->extraAttributes(['class' => 'fc-action-mode'], merge: true)
+            ->extraModalWindowAttributes(['class' => 'fc-slideover is-activity'], merge: true)
             ->fillForm(function (): array {
                 $user = auth()->user();
                 $type = ActivityType::findFor('todo', $this->subjectType);
@@ -184,10 +190,13 @@ trait HasChatterActions
                 ];
             })
             ->schema([
-                Select::make('type')
+                ToggleButtons::make('type')
                     ->label('Type')
                     ->required()
                     ->options(fn (): array => $this->activityTypeOptions())
+                    ->icons(fn (): array => $this->activityTypeIcons())
+                    ->inline()
+                    ->grouped()
                     ->live()
                     ->afterStateUpdated(function (?string $state, Set $set, Get $get): void {
                         $type = ActivityType::findFor((string) $state, $this->subjectType);
@@ -238,6 +247,73 @@ trait HasChatterActions
                     complete: (bool) ($arguments['complete'] ?? false),
                 );
 
+                $this->dispatch('chatter-updated', reason: 'post');
+            });
+    }
+
+    public function editMessageAction(): Action
+    {
+        return Action::make('editMessage')
+            ->label('Edit')
+            ->slideOver()
+            ->modalWidth(Width::TwoExtraLarge)
+            ->modalHeading('Edit message')
+            ->modalSubmitActionLabel('Save')
+            ->extraModalWindowAttributes(['class' => 'fc-slideover is-edit'], merge: true)
+            ->fillForm(function (array $arguments): array {
+                $message = Message::query()->forSubject($this->record())->find($arguments['messageId'] ?? null);
+
+                return [
+                    'body' => $message instanceof Message ? (string) $message->body : '',
+                ];
+            })
+            ->schema([
+                RichEditor::make('body')
+                    ->label('Message')
+                    ->required()
+                    ->columnSpanFull(),
+            ])
+            ->action(function (array $data, array $arguments): void {
+                $message = Message::query()->forSubject($this->record())->findOrFail($arguments['messageId'] ?? null);
+                abort_unless(app(ChatterAuthorizer::class)->canEditMessage(auth()->user(), $message), 403);
+                app(ChatterService::class)->editMessage($message, $this->richBodyToHtml($data['body'] ?? ''));
+                $this->editingId = null;
+                $this->editBody = '';
+                $this->dispatch('chatter-updated', reason: 'post');
+            });
+    }
+
+    public function completeWithNoteAction(): Action
+    {
+        return Action::make('completeWithNote')
+            ->label('Complete with note')
+            ->slideOver()
+            ->modalWidth(Width::Large)
+            ->modalHeading('Mark activity done')
+            ->modalSubmitActionLabel('Mark done')
+            ->extraModalWindowAttributes(['class' => 'fc-slideover is-activity'], merge: true)
+            ->fillForm([
+                'feedback' => '',
+                'attachments' => [],
+            ])
+            ->schema([
+                Textarea::make('feedback')
+                    ->label('Feedback')
+                    ->rows(4)
+                    ->helperText('Optional note stored on the completed activity.'),
+                FileUpload::make('attachments')
+                    ->label('Attachments')
+                    ->multiple()
+                    ->storeFiles(false)
+                    ->previewable()
+                    ->openable()
+                    ->downloadable()
+                    ->columnSpanFull(),
+            ])
+            ->action(function (array $data, array $arguments): void {
+                $activityId = (int) ($arguments['activityId'] ?? 0);
+                $this->uploads = $this->normalizeUploads($data['attachments'] ?? []);
+                $this->complete($activityId, filled($data['feedback'] ?? null) ? (string) $data['feedback'] : null);
                 $this->dispatch('chatter-updated', reason: 'post');
             });
     }
@@ -537,6 +613,26 @@ trait HasChatterActions
      */
     protected function activityTypeOptions(): array
     {
+        return $this->activityTypes()
+            ->mapWithKeys(fn (ActivityType $type): array => [$type->key => $type->name])
+            ->all();
+    }
+
+    /**
+     * @return array<string, string|\BackedEnum>
+     */
+    protected function activityTypeIcons(): array
+    {
+        return $this->activityTypes()
+            ->mapWithKeys(fn (ActivityType $type): array => [$type->key => $type->resolvedIcon()])
+            ->all();
+    }
+
+    /**
+     * @return Collection<int, ActivityType>
+     */
+    protected function activityTypes()
+    {
         return ActivityType::query()
             ->where('active', true)
             ->whereIn('subject_type', [$this->subjectType, ''])
@@ -550,8 +646,7 @@ trait HasChatterActions
                 'upload' => '4',
                 default => '5'.$type->name,
             })
-            ->mapWithKeys(fn (ActivityType $type): array => [$type->key => $type->name])
-            ->all();
+            ->values();
     }
 
     /**

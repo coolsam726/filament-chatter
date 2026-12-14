@@ -57,4 +57,23 @@ class ActivityType extends Model
 
         return $query->first();
     }
+
+    /**
+     * Heroicon name for UI cards / toggle buttons (Blade @svg or Filament icons()).
+     */
+    public function resolvedIcon(): string
+    {
+        if (is_string($this->icon) && $this->icon !== '') {
+            return $this->icon;
+        }
+
+        return match ($this->key) {
+            'email' => 'heroicon-o-envelope',
+            'call' => 'heroicon-o-phone',
+            'meeting' => 'heroicon-o-user-group',
+            'upload' => 'heroicon-o-arrow-up-tray',
+            'todo' => 'heroicon-o-clipboard-document-check',
+            default => 'heroicon-o-calendar-days',
+        };
+    }
 }

@@ -46,9 +46,9 @@ The panel supports **light and dark** Filament themes, **rich-text** composition
 
 ![External message modal](./docs/images/external-message.jpg)
 
-The hero image above shows the same UI with a fused light/dark preview:
+**Schedule an activity** — type chips, due date, assignee, and Mark Done from the slide-over:
 
-![Light and dark chatter](./docs/images/chatter-light-dark.jpg)
+![Schedule Activity](./docs/images/schedule-activity.jpg)
 
 ## Features
 

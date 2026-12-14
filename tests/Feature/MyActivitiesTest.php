@@ -73,6 +73,10 @@ class MyActivitiesTest extends TestCase
             ->assertCanNotSeeTableRecords([$assignedAway])
             ->assertSee('Follow up with the customer')
             ->assertSee('To-do')
-            ->assertDontSee('Call assigned to someone else');
+            ->assertDontSee('Call assigned to someone else')
+            ->callTableAction('complete', $open)
+            ->assertHasNoErrors();
+
+        $this->assertSame('done', $open->fresh()->status);
     }
 }
