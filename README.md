@@ -3,7 +3,7 @@
 Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, internal notes, activities, followers, field tracking, related-line tracking, attachments, reactions, and an audit log on any record.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/coolsam726/filament-chatter/tests.yml?branch=main&label=CI&style=for-the-badge&logo=github)](https://github.com/coolsam726/filament-chatter/actions/workflows/tests.yml)
-[![Coverage](https://img.shields.io/codecov/c/github/coolsam726/filament-chatter?style=for-the-badge)](https://codecov.io/gh/coolsam726/filament-chatter)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen?style=for-the-badge)](https://github.com/coolsam726/filament-chatter/actions/workflows/tests.yml)
 [![Filament](https://img.shields.io/badge/Filament-5.x-fdae4b?style=for-the-badge)](https://filamentphp.com)
 [![Packagist Downloads](https://img.shields.io/packagist/dt/coolsam/filament-chatter?style=for-the-badge&logo=packagist&logoColor=white)](https://packagist.org/packages/coolsam/filament-chatter)
 [![PHP Version](https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net)
@@ -11,8 +11,6 @@ Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, interna
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/coolsam/filament-chatter?style=for-the-badge&logo=packagist&logoColor=white)](https://packagist.org/packages/coolsam/filament-chatter)
 
 ![Filament Chatter](./docs/images/filament-2560x1440.jpg)
-
-> CI uploads Clover coverage to [Codecov](https://codecov.io/gh/coolsam726/filament-chatter) from the PHP 8.4 Coverage job. The same job still asserts **100% line coverage of `src/`**. Add a `CODECOV_TOKEN` repository secret (from the Codecov GitHub app) so uploads authenticate.
 
 ## Features
 
