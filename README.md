@@ -15,7 +15,6 @@ Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, interna
 ## Contents
 
 - [Overview](#overview)
-- [Screenshots](#screenshots)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -34,21 +33,9 @@ Filament Chatter adds a sticky **chatter panel** to Filament resource Edit and V
 
 The panel supports **light and dark** Filament themes, **rich-text** composition (mentions, attachments, emoji reactions), and optional **inbound email** so replies land on the correct record.
 
-## Screenshots
-
-**Record view with the chatter panel** — messages, field tracking, notes, activities, attachments, and subtype filters on one timeline.
-
 | Light | Dark |
 |-------|------|
 | ![Chatter on a Filament record page (light)](./docs/images/chatter-record-light.jpg) | ![Chatter on a Filament record page (dark)](./docs/images/chatter-record-dark.jpg) |
-
-**External message composer** — send mail-style messages to followers with a rich-text editor and file uploads.
-
-![External message modal](./docs/images/external-message.jpg)
-
-**Schedule an activity** — type chips, due date, assignee, and Mark Done from the slide-over:
-
-![Schedule Activity](./docs/images/schedule-activity.jpg)
 
 ## Features
 
@@ -203,6 +190,34 @@ class EditInvoice extends EditRecord
 }
 ```
 
+Edit pages keep the form and the sticky chatter panel side by side:
+
+![Edit record with chatter panel](./docs/images/edit-with-chatter.jpg)
+
+### Messages
+
+External (email-style) and Internal composers send rich-text posts to followers, with optional attachments:
+
+![External message modal](./docs/images/external-message.jpg)
+
+### Notes
+
+Use **Note** for internal discussion that stays on the record timeline:
+
+![Log a note](./docs/images/log-note.jpg)
+
+### Activities
+
+Schedule to-dos, calls, meetings, and similar work items with a due date and assignee:
+
+![Schedule Activity](./docs/images/schedule-activity.jpg)
+
+### Followers
+
+Manage who receives chatter notifications for the record:
+
+![Followers panel](./docs/images/followers.jpg)
+
 ### Portal (front-office)
 
 Embed the same thread outside the panel:
@@ -237,6 +252,10 @@ The plugin ships database notifications and mail only; channel drivers are host-
 | `trackMoney('total', 'currency')` | Format money using a currency attribute |
 | `trackRelation('customer_id', 'name')` | BelongsTo / FK changes shown with the related title |
 | `trackRelations([...])` | Log related hasMany create/update/delete onto the parent timeline |
+
+Tracked updates land on the record timeline as system messages (old → new values):
+
+![Field tracking on the chatter timeline](./docs/images/field-tracking.jpg)
 
 Invoice lines example:
 
@@ -286,6 +305,10 @@ With the plugin registered you get:
 
 - **My activities** — activities assigned to the current user
 - **Audit log** — searchable chatter history across records
+
+| My activities | Audit log |
+|---------------|-----------|
+| ![My activities](./docs/images/my-activities.jpg) | ![Audit log](./docs/images/audit-log.jpg) |
 
 Settings resources (activity types, templates, canned responses, aliases, blacklists) appear when `settingsNavigation()` is enabled.
 
