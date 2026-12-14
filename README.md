@@ -42,13 +42,25 @@ The panel supports **light and dark** Filament themes, **rich-text** composition
 |-------|------|
 | ![Chatter on a Filament record page (light)](./docs/images/chatter-record-light.jpg) | ![Chatter on a Filament record page (dark)](./docs/images/chatter-record-dark.jpg) |
 
-**External message composer** — send mail-style messages to followers with a rich-text editor and file uploads.
+**Light / dark preview** — the same UI fused into one hero-style shot:
+
+![Light and dark chatter](./docs/images/chatter-light-dark.jpg)
+
+**External message** — mail-style composer with recipients, rich text, and attachments:
 
 ![External message modal](./docs/images/external-message.jpg)
 
-The hero image above shows the same UI with a fused light/dark preview:
+**Schedule an activity** — type, due date, assignee, and plain-text note:
 
-![Light and dark chatter](./docs/images/chatter-light-dark.jpg)
+![Schedule Activity](./docs/images/schedule-activity.jpg)
+
+**Log a note** — internal notes with the same rich-text editor and file uploads:
+
+![Log a note](./docs/images/log-note.jpg)
+
+**Followers** — manage who receives chatter notifications for the record:
+
+![Followers panel](./docs/images/followers.jpg)
 
 ## Features
 
@@ -203,6 +215,10 @@ class EditInvoice extends EditRecord
 }
 ```
 
+Edit pages keep the form and the sticky chatter panel side by side:
+
+![Edit record with chatter panel](./docs/images/edit-with-chatter.jpg)
+
 ### Portal (front-office)
 
 Embed the same thread outside the panel:
@@ -237,6 +253,10 @@ The plugin ships database notifications and mail only; channel drivers are host-
 | `trackMoney('total', 'currency')` | Format money using a currency attribute |
 | `trackRelation('customer_id', 'name')` | BelongsTo / FK changes shown with the related title |
 | `trackRelations([...])` | Log related hasMany create/update/delete onto the parent timeline |
+
+Tracked updates land on the record timeline as system messages (old → new values):
+
+![Field tracking on the chatter timeline](./docs/images/field-tracking.jpg)
 
 Invoice lines example:
 
@@ -286,6 +306,10 @@ With the plugin registered you get:
 
 - **My activities** — activities assigned to the current user
 - **Audit log** — searchable chatter history across records
+
+| My activities | Audit log |
+|---------------|-----------|
+| ![My activities](./docs/images/my-activities.jpg) | ![Audit log](./docs/images/audit-log.jpg) |
 
 Settings resources (activity types, templates, canned responses, aliases, blacklists) appear when `settingsNavigation()` is enabled.
 
