@@ -60,8 +60,35 @@ class InstallationRequest
      */
     public array $resources = [];
 
+    /**
+     * Short install: publish config/migrations, optionally migrate, optionally register all panels.
+     */
+    public static function quick(bool $migrate = true, bool $registerPanels = true): self
+    {
+        $request = new self;
+        $request->publishConfig = true;
+        $request->overwriteConfig = false;
+        $request->publishMigrations = true;
+        $request->migrate = $migrate;
+        $request->writeConfigValues = false;
+        $request->panels = $registerPanels ? null : [];
+        $request->settingsNavigation = true;
+        $request->models = [];
+        $request->resources = [];
+
+        return $request;
+    }
+
+    /**
+     * Non-interactive install from CLI options.
+     */
+    public static function fromOptions(bool $noMigrate = false, bool $skipPanels = false): self
+    {
+        return self::quick(migrate: ! $noMigrate, registerPanels: ! $skipPanels);
+    }
+
     public static function unattended(): self
     {
-        return new self;
+        return self::quick();
     }
 }

@@ -39,13 +39,23 @@ The emoji picker package is a hard Composer dependency — installing Filament C
 composer require coolsam/filament-chatter
 ```
 
-Run the installer (publishes config/migrations and can wire your panel, models, and resources):
+Run the installer (publishes config/migrations and registers the plugin on your panel providers):
 
 ```bash
 php artisan filament-chatter:install
 ```
 
 Alias: `php artisan chatter:install`.
+
+Options:
+
+| Flag | Purpose |
+|------|---------|
+| `--advanced` | Full wizard for mail/config, models, and resources |
+| `--no-migrate` | Publish migrations without running them |
+| `--skip-panels` | Do not edit panel providers |
+
+On an existing app, the default path is short: publish, migrate, register the plugin. Use `--advanced` (or answer “Advanced setup” in the short wizard) to wire models and resources. You can also register manually:
 
 Register the plugin on your Filament panel:
 

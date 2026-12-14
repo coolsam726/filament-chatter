@@ -44,4 +44,23 @@ class ApplicationScannerCoverageTest extends TestCase
         $this->assertSame($root.'/.env.example', $scanner->envExamplePath());
         $this->assertSame($root.'/database/migrations', $scanner->migrationDirectory());
     }
+
+    public function test_resources_fall_back_to_app_and_skip_non_php_files(): void
+    {
+        $root = sys_get_temp_dir().'/chatter-scan-fallback-'.Str::random(6);
+        mkdir($root.'/app/Odd', 0777, true);
+
+        file_put_contents($root.'/app/Odd/readme.txt', "not php\n");
+        file_put_contents(
+            $root.'/app/Odd/LegacyResource.php',
+            "<?php\nnamespace App\\Odd;\nuse Filament\\Resources\\Resource;\nclass LegacyResource extends Resource {}\n",
+        );
+
+        $scanner = new ApplicationScanner($root);
+        $resources = $scanner->resources();
+
+        $this->assertArrayHasKey($root.'/app/Odd/LegacyResource.php', $resources);
+        $this->assertSame('App\\Odd\\LegacyResource', $resources[$root.'/app/Odd/LegacyResource.php']);
+        $this->assertSame([], $scanner->panels());
+    }
 }

@@ -11,6 +11,8 @@ use Coolsam\Chatter\Installation\Installer;
 
 class FakeInstaller extends Installer
 {
+    public ?InstallationRequest $lastRequest = null;
+
     public function __construct(private InstallationReport $report)
     {
         parent::__construct(
@@ -23,6 +25,8 @@ class FakeInstaller extends Installer
 
     public function run(InstallationRequest $request): InstallationReport
     {
+        $this->lastRequest = $request;
+
         return $this->report;
     }
 }

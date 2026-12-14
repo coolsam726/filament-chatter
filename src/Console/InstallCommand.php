@@ -15,9 +15,12 @@ use function Laravel\Prompts\note;
 
 class InstallCommand extends Command
 {
-    protected $signature = 'filament-chatter:install';
+    protected $signature = 'filament-chatter:install
+                            {--advanced : Full config, model, and resource wizard}
+                            {--no-migrate : Publish migrations but do not run them}
+                            {--skip-panels : Do not edit panel providers}';
 
-    protected $description = 'Install Filament Chatter and wire panels, models, and resources';
+    protected $description = 'Install Filament Chatter (publish, migrate, register plugin)';
 
     /**
      * @var array<int, string>
@@ -32,17 +35,34 @@ class InstallCommand extends Command
 
         if ($this->input->isInteractive()) {
             // @codeCoverageIgnoreStart
-            $request = (new InstallationPrompter($installer->scanner()))->ask();
+            $prompter = new InstallationPrompter($installer->scanner());
+            $request = $this->option('advanced')
+                ? $prompter->ask()
+                : $prompter->askQuick(
+                    migrate: ! $this->option('no-migrate'),
+                    registerPanels: ! $this->option('skip-panels'),
+                );
 
             if (! $request instanceof InstallationRequest) {
                 $this->components->warn('Installation cancelled. No files were changed.');
 
                 return self::SUCCESS;
             }
+
+            if ($this->option('no-migrate')) {
+                $request->migrate = false;
+            }
+
+            if ($this->option('skip-panels')) {
+                $request->panels = [];
+            }
             // @codeCoverageIgnoreEnd
         } else {
             $this->components->info('Installing Filament Chatter with the default answers.');
-            $request = InstallationRequest::unattended();
+            $request = InstallationRequest::fromOptions(
+                noMigrate: (bool) $this->option('no-migrate'),
+                skipPanels: (bool) $this->option('skip-panels'),
+            );
         }
 
         $report = $installer->run($request);

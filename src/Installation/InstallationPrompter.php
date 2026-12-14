@@ -26,19 +26,77 @@ class InstallationPrompter
 {
     public function __construct(private ApplicationScanner $scanner) {}
 
+    /**
+     * Short path for existing apps: publish, migrate, register panels.
+     */
+    public function askQuick(bool $migrate = true, bool $registerPanels = true): ?InstallationRequest
+    {
+        intro('Filament Chatter');
+        note("Publish assets, run migrations, and register the plugin.\nUse --advanced for config, models, and resources.\nPress Ctrl+U to go back one question.");
+
+        $panels = $registerPanels ? $this->scanner->panels() : [];
+
+        $wizard = form()
+            ->confirm(
+                label: 'Publish config/chatter.php?',
+                default: true,
+                name: 'publishConfig',
+            );
+
+        if (is_file($this->scanner->configPath())) {
+            $wizard->addIf(
+                fn (array $answers): bool => (bool) $answers['publishConfig'],
+                fn (): bool => confirm('Replace the existing config file?', false),
+                name: 'overwriteConfig',
+            );
+        }
+
+        $wizard
+            ->confirm('Publish the migrations?', true, name: 'publishMigrations')
+            ->confirm('Run the migrations now?', $migrate, name: 'migrate');
+
+        if ($registerPanels) {
+            $this->askPanels($wizard, $panels);
+        }
+
+        $wizard->confirm(
+            label: 'Advanced setup (mail, models, resources)?',
+            default: false,
+            hint: 'Skip this on an existing app unless you want the installer to wire models and resources.',
+            name: 'advanced',
+        );
+
+        $answers = $wizard->submit();
+        $request = $this->requestFrom($answers, $panels);
+
+        if (! $registerPanels) {
+            $request->panels = [];
+        }
+
+        if ((bool) ($answers['advanced'] ?? false)) {
+            $this->askAdvanced($request, $panels);
+        }
+
+        note($this->preview($request, $panels));
+
+        if (! confirm('Apply these changes?', true)) {
+            return null;
+        }
+
+        return $request;
+    }
+
     public function ask(): ?InstallationRequest
     {
         intro('Filament Chatter');
         note("Publish the config, run the migrations, and wire the plugin into your app.\nPress Ctrl+U to go back one question.");
 
         $panels = $this->scanner->panels();
-        $models = $this->scanner->models();
-        $resources = $this->scanner->resources();
-        $answers = $this->questions($panels, $models, $resources)->submit();
+        $answers = $this->questions($panels)->submit();
         $request = $this->requestFrom($answers, $panels);
 
         $this->askMentionables($request, $answers['mentionables'] ?? []);
-        $this->askResources($request, $answers['resourceChoices'] ?? [], $resources);
+        $this->askResources($request, $answers['resourceChoices'] ?? []);
 
         note($this->preview($request, $panels));
 
@@ -51,11 +109,201 @@ class InstallationPrompter
 
     /**
      * @param  array<string, string>  $panels
-     * @param  array<string, string>  $models
-     * @param  array<string, string>  $resources
      */
-    private function questions(array $panels, array $models, array $resources): FormBuilder
+    private function askAdvanced(InstallationRequest $request, array $panels): void
     {
+        $models = $this->scanner->models();
+
+        $answers = form()
+            ->confirm(
+                label: 'Configure the system author, mail, and rate limits?',
+                default: false,
+                name: 'configure',
+            )
+            ->addIf(
+                fn (array $a): bool => (bool) $a['configure'],
+                fn (): string => text(
+                    label: 'Name shown on automatic messages',
+                    default: (string) config('chatter.system_author', 'System'),
+                    required: true,
+                ),
+                name: 'systemAuthor',
+            )
+            ->addIf(
+                fn (array $a): bool => (bool) $a['configure'],
+                fn (): string => text(
+                    label: 'Mail domain for reply addresses',
+                    placeholder: 'acme.com',
+                    hint: 'Leave blank to skip.',
+                ),
+                name: 'mailDomain',
+            )
+            ->addIf(
+                fn (array $a): bool => (bool) $a['configure'],
+                fn (): string => select(
+                    label: 'Inbound email webhook',
+                    options: [
+                        'generate' => 'Generate a token and store it in .env',
+                        'paste' => 'I already have a token',
+                        'skip' => 'Skip inbound email for now',
+                    ],
+                    default: 'skip',
+                ),
+                name: 'inbound',
+            )
+            ->addIf(
+                fn (array $a): bool => ($a['inbound'] ?? null) === 'paste',
+                fn (): string => text(label: 'Inbound token', required: true),
+                name: 'inboundToken',
+            )
+            ->addIf(
+                fn (array $a): bool => (bool) $a['configure'],
+                fn (): int|string => number(
+                    label: 'How many posts can one person make per minute?',
+                    default: (string) config('chatter.rate_limit', 30),
+                    min: 1,
+                ),
+                name: 'rateLimit',
+            )
+            ->addIf(
+                fn (array $a): bool => (bool) $a['configure'],
+                fn (): string => select(
+                    label: 'How should mail notifications be sent?',
+                    options: [
+                        'immediate' => 'Send small batches during the request',
+                        'queue' => 'Always queue them',
+                    ],
+                    default: 'immediate',
+                ),
+                name: 'delivery',
+            )
+            ->addIf(
+                fn (array $a): bool => ($a['delivery'] ?? null) === 'immediate',
+                fn (): int|string => number(
+                    label: 'Queue mail once a message has this many recipients',
+                    default: (string) config('chatter.immediate_threshold', 50),
+                    min: 1,
+                ),
+                name: 'threshold',
+            )
+            ->submit();
+
+        $this->applyConfigureAnswers($request, $answers);
+
+        if ($panels !== [] && $request->panels !== []) {
+            $this->askAdvancedMentionables($request, $models);
+        }
+
+        $this->askAdvancedModels($request, $models);
+        $this->askAdvancedResources($request);
+    }
+
+    /**
+     * @param  array<string, string>  $models
+     */
+    private function askAdvancedMentionables(InstallationRequest $request, array $models): void
+    {
+        if ($models === []) {
+            return;
+        }
+
+        $options = [];
+
+        foreach ($models as $class) {
+            $options[$class] = $class;
+        }
+
+        $selected = multiselect(
+            label: 'Which other models can be @mentioned?',
+            options: $options,
+            scroll: 8,
+            hint: 'The signed-in user is already mentionable as @user.',
+        );
+
+        $external = select(
+            label: 'Which model is the external contact?',
+            options: ['none' => 'No external contact', ...$options],
+            default: 'none',
+            scroll: 8,
+        );
+
+        if ($external !== 'none') {
+            $request->externalContact = $external;
+            $request->externalContactEmail = text('Email column', default: 'email', required: true);
+            $request->externalContactName = text('Name column', default: 'name', required: true);
+        }
+
+        $this->askMentionables($request, $selected);
+    }
+
+    /**
+     * @param  array<string, string>  $models
+     */
+    private function askAdvancedModels(InstallationRequest $request, array $models): void
+    {
+        if ($models === []) {
+            note('No classes were found in app/Models. You can add the InteractsWithChatter trait yourself.');
+
+            return;
+        }
+
+        if (! confirm('Add chatter tracking to Eloquent models?', false)) {
+            return;
+        }
+
+        $modelFiles = [];
+
+        foreach ($models as $path => $class) {
+            $modelFiles[$path] = $class;
+        }
+
+        $request->models = multiselect(
+            label: 'Which models should record chatter?',
+            options: $modelFiles,
+            scroll: 8,
+            required: 'Choose a model.',
+        );
+    }
+
+    private function askAdvancedResources(InstallationRequest $request): void
+    {
+        $resources = $this->scanner->resources();
+
+        if ($resources === []) {
+            note('No Filament resources were found.');
+
+            return;
+        }
+
+        if (! confirm('Set up resources that should show the chatter panel?', false)) {
+            return;
+        }
+
+        $options = [];
+
+        foreach ($resources as $path => $class) {
+            $model = $this->scanner->modelForResource($path);
+            $options[$path] = class_basename($class).($model !== null ? ' ('.class_basename($model).')' : '');
+        }
+
+        $selected = multiselect(
+            label: 'Which resources?',
+            options: $options,
+            scroll: 8,
+            required: 'Choose a resource.',
+        );
+
+        $this->askResources($request, $selected);
+    }
+
+    /**
+     * @param  array<string, string>  $panels
+     */
+    private function questions(array $panels): FormBuilder
+    {
+        $models = $this->scanner->models();
+        $resources = $this->scanner->resources();
+
         $wizard = form()
             ->confirm(
                 label: 'Publish config/chatter.php?',
@@ -77,7 +325,7 @@ class InstallationPrompter
             ->confirm('Run the migrations now?', true, name: 'migrate')
             ->confirm(
                 label: 'Configure the system author, mail, and rate limits?',
-                default: true,
+                default: false,
                 name: 'configure',
             )
             ->addIf(
@@ -108,7 +356,7 @@ class InstallationPrompter
                         'paste' => 'I already have a token',
                         'skip' => 'Skip inbound email for now',
                     ],
-                    default: 'generate',
+                    default: 'skip',
                     hint: 'The token is sent as the X-Chatter-Token header.',
                 ),
                 name: 'inbound',
@@ -340,30 +588,8 @@ class InstallationPrompter
         $request->overwriteConfig = (bool) ($answers['overwriteConfig'] ?? false);
         $request->publishMigrations = (bool) ($answers['publishMigrations'] ?? false);
         $request->migrate = (bool) ($answers['migrate'] ?? false);
-        $request->writeConfigValues = (bool) ($answers['configure'] ?? false);
 
-        if ($request->writeConfigValues) {
-            $request->systemAuthor = trim((string) ($answers['systemAuthor'] ?? 'System'));
-            $domain = trim((string) ($answers['mailDomain'] ?? ''));
-            $request->mailDomain = $domain !== '' ? $domain : null;
-            $inbound = (string) ($answers['inbound'] ?? 'skip');
-
-            if ($inbound === 'generate') {
-                $request->inboundToken = Str::random(40);
-                $request->writeInboundToken = true;
-            } elseif ($inbound === 'paste') {
-                $request->inboundToken = trim((string) ($answers['inboundToken'] ?? ''));
-                $request->writeInboundToken = $request->inboundToken !== '';
-            }
-
-            $request->rateLimit = (int) ($answers['rateLimit'] ?? 30);
-            $request->forceQueue = ($answers['delivery'] ?? 'immediate') === 'queue';
-            $request->immediateThreshold = (int) ($answers['threshold'] ?? 50);
-
-            if (! $request->publishConfig && ! is_file($this->scanner->configPath())) {
-                $request->publishConfig = true;
-            }
-        }
+        $this->applyConfigureAnswers($request, $answers);
 
         $request->panels = $this->chosenPanels($answers, $panels);
         $request->settingsNavigation = (bool) ($answers['settingsNavigation'] ?? true);
@@ -375,6 +601,39 @@ class InstallationPrompter
         $request->models = array_values(is_array($answers['models'] ?? null) ? $answers['models'] : []);
 
         return $request;
+    }
+
+    /**
+     * @param  array<mixed>  $answers
+     */
+    private function applyConfigureAnswers(InstallationRequest $request, array $answers): void
+    {
+        $request->writeConfigValues = (bool) ($answers['configure'] ?? false);
+
+        if (! $request->writeConfigValues) {
+            return;
+        }
+
+        $request->systemAuthor = trim((string) ($answers['systemAuthor'] ?? 'System'));
+        $domain = trim((string) ($answers['mailDomain'] ?? ''));
+        $request->mailDomain = $domain !== '' ? $domain : null;
+        $inbound = (string) ($answers['inbound'] ?? 'skip');
+
+        if ($inbound === 'generate') {
+            $request->inboundToken = Str::random(40);
+            $request->writeInboundToken = true;
+        } elseif ($inbound === 'paste') {
+            $request->inboundToken = trim((string) ($answers['inboundToken'] ?? ''));
+            $request->writeInboundToken = $request->inboundToken !== '';
+        }
+
+        $request->rateLimit = (int) ($answers['rateLimit'] ?? 30);
+        $request->forceQueue = ($answers['delivery'] ?? 'immediate') === 'queue';
+        $request->immediateThreshold = (int) ($answers['threshold'] ?? 50);
+
+        if (! $request->publishConfig && ! is_file($this->scanner->configPath())) {
+            $request->publishConfig = true;
+        }
     }
 
     /**
@@ -439,21 +698,51 @@ class InstallationPrompter
 
     /**
      * @param  array<mixed>  $selected
-     * @param  array<string, string>  $resources
      */
-    private function askResources(InstallationRequest $request, mixed $selected, array $resources): void
+    private function askResources(InstallationRequest $request, mixed $selected): void
     {
-        if (! is_array($selected)) {
+        if (! is_array($selected) || $selected === []) {
             return;
         }
 
-        foreach ($selected as $path) {
-            if (! is_string($path) || ! isset($resources[$path])) {
-                continue;
-            }
+        $resources = $this->scanner->resources();
+        $paths = [];
 
-            $request->resources[] = $this->askResource($path, $resources[$path]);
+        foreach ($selected as $path) {
+            if (is_string($path) && isset($resources[$path])) {
+                $paths[] = $path;
+            }
         }
+
+        if ($paths === []) {
+            return;
+        }
+
+        $useDefaults = confirm(
+            label: 'Use recommended chatter() defaults for all selected resources?',
+            default: true,
+            hint: 'All features on, edit + view pages. Choose no to customize each resource.',
+        );
+
+        foreach ($paths as $path) {
+            $request->resources[] = $useDefaults
+                ? $this->recommendedResourcePlan($path, $resources[$path])
+                : $this->askResource($path, $resources[$path]);
+        }
+    }
+
+    private function recommendedResourcePlan(string $path, string $class): ResourcePlan
+    {
+        return new ResourcePlan(
+            path: $path,
+            class: $class,
+            features: ['messages', 'notes', 'followers', 'activities', 'files'],
+            tracked: [],
+            subscribeOnCreate: false,
+            subscribeUsers: [],
+            attachmentsOpen: false,
+            pages: 'edit_and_view',
+        );
     }
 
     private function askResource(string $path, string $class): ResourcePlan
@@ -589,6 +878,8 @@ class InstallationPrompter
 
         if ($request->panels === []) {
             $lines[] = 'Panels: paste the plugin yourself';
+        } elseif ($request->panels === null) {
+            $lines[] = 'Panels: all discovered providers';
         } else {
             $lines[] = 'Panels:';
 
