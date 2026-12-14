@@ -330,9 +330,17 @@ class GapClosureTest extends TestCase
         $instance->internalAction();
         $instance->noteAction();
         $instance->activityAction();
+        $instance->editMessageAction();
+        $instance->completeWithNoteAction();
         $instance->searchAction();
         $instance->followersAction();
         $instance->filesAction();
+
+        $openForNote = $service->scheduleActivity($order, 'todo', now()->addDay(), $user, 'For feedback');
+        $panel
+            ->mountAction('completeWithNote', ['activityId' => $openForNote->id])
+            ->callMountedAction(['feedback' => 'Closed out'])
+            ->assertHasNoErrors();
 
         $followersAction = $instance->followersAction();
         $followersAction->call(['add' => $user->getMorphClass().'|'.$user->id]);

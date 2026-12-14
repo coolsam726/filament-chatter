@@ -42,6 +42,8 @@ class MyActivitiesTest extends TestCase
         $this->actingAs($owner);
 
         $open = $order->chatter()->scheduleActivity('todo', due: now()->addDay(), summary: 'Follow up with the customer');
+        $rescheduleMe = $order->chatter()->scheduleActivity('todo', due: now()->addWeek(), summary: 'Reschedule me');
+        $tomorrowMe = $order->chatter()->scheduleActivity('todo', due: now()->addWeeks(2), summary: 'Tomorrow me');
         $onThread = $order->chatter()->scheduleActivity('todo', due: now(), summary: 'To-do');
         $order->chatter()->completeActivity($onThread, 'Done');
         $onThread->refresh();
@@ -75,8 +77,14 @@ class MyActivitiesTest extends TestCase
             ->assertSee('To-do')
             ->assertDontSee('Call assigned to someone else')
             ->callTableAction('complete', $open)
+            ->assertHasNoErrors()
+            ->callTableAction('rescheduleToday', $rescheduleMe)
+            ->assertHasNoErrors()
+            ->callTableAction('rescheduleTomorrow', $tomorrowMe)
             ->assertHasNoErrors();
 
         $this->assertSame('done', $open->fresh()->status);
+        $this->assertTrue($rescheduleMe->fresh()->due_at?->isSameDay(now()) ?? false);
+        $this->assertTrue($tomorrowMe->fresh()->due_at?->isSameDay(now()->addDay()) ?? false);
     }
 }
