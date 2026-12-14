@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Coolsam\Chatter\Filament\Pages;
 
 use Coolsam\Chatter\Models\Activity;
+use Coolsam\Chatter\Services\ChatterService;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -13,6 +16,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class MyActivities extends Page implements HasTable
 {
@@ -65,6 +69,46 @@ class MyActivities extends Page implements HasTable
                         }
                     }),
             ])
+            ->recordActions([
+                Action::make('complete')
+                    ->label('Mark done')
+                    ->icon(Heroicon::OutlinedCheckCircle)
+                    ->color('success')
+                    ->visible(fn (Activity $record): bool => ! in_array($record->status, ['done', 'cancelled'], true))
+                    ->action(function (Activity $record): void {
+                        $this->assertAssignee($record);
+                        app(ChatterService::class)->completeActivity($record);
+                        Notification::make()->title('Activity marked done')->success()->send();
+                    }),
+                Action::make('rescheduleToday')
+                    ->label('Today')
+                    ->icon(Heroicon::OutlinedCalendarDays)
+                    ->visible(fn (Activity $record): bool => ! in_array($record->status, ['done', 'cancelled'], true))
+                    ->action(function (Activity $record): void {
+                        $this->assertAssignee($record);
+                        app(ChatterService::class)->rescheduleActivity($record, 'today');
+                        Notification::make()->title('Rescheduled to today')->success()->send();
+                    }),
+                Action::make('rescheduleTomorrow')
+                    ->label('Tomorrow')
+                    ->visible(fn (Activity $record): bool => ! in_array($record->status, ['done', 'cancelled'], true))
+                    ->action(function (Activity $record): void {
+                        $this->assertAssignee($record);
+                        app(ChatterService::class)->rescheduleActivity($record, 'tomorrow');
+                        Notification::make()->title('Rescheduled to tomorrow')->success()->send();
+                    }),
+            ])
             ->defaultSort('due_at');
+    }
+
+    protected function assertAssignee(Activity $activity): void
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof Model, 403);
+        abort_unless(
+            $activity->assignee_type === $user->getMorphClass()
+            && (string) $activity->assignee_id === (string) $user->getKey(),
+            403,
+        );
     }
 }

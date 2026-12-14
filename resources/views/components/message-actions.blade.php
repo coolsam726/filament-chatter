@@ -1,5 +1,14 @@
 @php
+    use Coolsam\Chatter\Services\ChatterAuthorizer;
+
     $starred = $message->pinned_at !== null;
+    $canEdit = app(ChatterAuthorizer::class)->canEditMessage(auth()->user(), $message);
+    $isExternal = $message->kind === 'email'
+        || (
+            $message->kind === 'comment'
+            && ! (bool) ($message->subtype?->internal)
+            && filled($message->to_recipients)
+        );
 @endphp
 <button
     type="button"
@@ -76,6 +85,37 @@
             @svg('heroicon-o-star', 'fc-icon', ['width' => 15, 'height' => 15, 'aria-hidden' => 'true', 'data-fc-icon' => 'heroicon-o-star'])
         @endif
     </button>
+    @if ($isExternal)
+        <button
+            type="button"
+            class="fc-msg-action"
+            wire:click="reply({{ $message->id }})"
+            aria-label="Reply"
+            title="Reply"
+        >
+            @svg('heroicon-o-arrow-uturn-left', 'fc-icon', ['width' => 15, 'height' => 15, 'aria-hidden' => 'true', 'data-fc-icon' => 'heroicon-o-arrow-uturn-left'])
+        </button>
+        <button
+            type="button"
+            class="fc-msg-action"
+            wire:click="forward({{ $message->id }})"
+            aria-label="Forward"
+            title="Forward"
+        >
+            @svg('heroicon-o-arrow-uturn-right', 'fc-icon', ['width' => 15, 'height' => 15, 'aria-hidden' => 'true', 'data-fc-icon' => 'heroicon-o-arrow-uturn-right'])
+        </button>
+    @endif
+    @if ($canEdit)
+        <button
+            type="button"
+            class="fc-msg-action"
+            wire:click="openEditMessage({{ $message->id }})"
+            aria-label="Edit"
+            title="Edit"
+        >
+            @svg('heroicon-o-pencil-square', 'fc-icon', ['width' => 15, 'height' => 15, 'aria-hidden' => 'true', 'data-fc-icon' => 'heroicon-o-pencil-square'])
+        </button>
+    @endif
     <button
         type="button"
         class="fc-msg-action"

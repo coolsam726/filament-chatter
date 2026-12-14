@@ -96,9 +96,18 @@
         "
     >
         @if ($pinned->isNotEmpty())
-            <section class="fc-pinned">
+            <section class="fc-pinned" aria-label="Starred messages">
                 @foreach ($pinned as $message)
-                    <button type="button" wire:click="focusMessage({{ $message->id }})">Starred: {{ \Illuminate\Support\Str::limit(trim(strip_tags($message->body)), 80) }}</button>
+                    <button type="button" class="fc-pinned-chip" wire:click="focusMessage({{ $message->id }})">
+                        @include('chatter::components.avatar', [
+                            'name' => $message->authorName(),
+                            'system' => ! ($message->author instanceof \Illuminate\Database\Eloquent\Model),
+                        ])
+                        <span class="fc-pinned-chip-body">
+                            <span class="fc-pinned-chip-label">Starred</span>
+                            <span class="fc-pinned-chip-preview">{{ \Illuminate\Support\Str::limit(trim(strip_tags($message->body)), 72) }}</span>
+                        </span>
+                    </button>
                 @endforeach
             </section>
         @endif
@@ -119,19 +128,54 @@
                             };
                             $typeName = $activity->type?->name ?: 'Activity';
                             $summary = trim((string) $activity->summary);
+                            $typeIcon = $activity->type?->resolvedIcon() ?? 'heroicon-o-calendar-days';
+                            $typeKey = $activity->type?->key ?: 'todo';
                         @endphp
-                        <article class="fc-activity is-{{ $state }}">
-                            <strong>{{ $typeName }}</strong>
-                            @if ($summary !== '' && strcasecmp($summary, $typeName) !== 0)
-                                <span>{{ $summary }}</span>
-                            @endif
-                            <span>{{ $activity->due_at?->toDayDateTimeString() }}</span>
-                            <span class="fc-state is-{{ $state }}">{{ $stateLabel }}</span>
-                            <button type="button" wire:click="complete({{ $activity->id }})">Mark done</button>
-                            <button type="button" wire:click="reschedule({{ $activity->id }}, 'today')">Today</button>
-                            <button type="button" wire:click="reschedule({{ $activity->id }}, 'tomorrow')">Tomorrow</button>
-                            <button type="button" wire:click="reschedule({{ $activity->id }}, 'next week')">Next week</button>
-                            <button type="button" wire:click="cancelActivity({{ $activity->id }})">Cancel</button>
+                        <article class="fc-activity is-{{ $state }} is-type-{{ $typeKey }}" x-data="{ moreOpen: false }">
+                            <div class="fc-activity-icon" aria-hidden="true">
+                                @svg($typeIcon, 'fc-icon', ['width' => 18, 'height' => 18])
+                            </div>
+                            <div class="fc-activity-main">
+                                <div class="fc-activity-title-row">
+                                    <strong class="fc-activity-title">{{ $summary !== '' ? $summary : $typeName }}</strong>
+                                    <span class="fc-state is-{{ $state }}">{{ $stateLabel }}</span>
+                                </div>
+                                <p class="fc-activity-meta">
+                                    @if ($summary !== '' && strcasecmp($summary, $typeName) !== 0)
+                                        <span class="fc-activity-type">{{ $typeName }}</span>
+                                        <span aria-hidden="true">·</span>
+                                    @endif
+                                    <span>{{ $activity->due_at?->diffForHumans() ?? 'No due date' }}</span>
+                                    @if ($activity->due_at)
+                                        <span class="fc-activity-due-exact" title="{{ $activity->due_at->toDayDateTimeString() }}">{{ $activity->due_at->format('M j, g:i A') }}</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <div class="fc-activity-actions">
+                                <button type="button" class="fc-activity-done" wire:click="complete({{ $activity->id }})">Mark done</button>
+                                <div class="fc-activity-more">
+                                    <button
+                                        type="button"
+                                        class="fc-activity-more-toggle"
+                                        x-on:click.stop="moreOpen = ! moreOpen"
+                                        :aria-expanded="moreOpen ? 'true' : 'false'"
+                                        aria-label="More activity actions"
+                                    >
+                                        <svg class="fc-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                            <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
+                                            <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
+                                            <circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
+                                        </svg>
+                                    </button>
+                                    <div class="fc-activity-more-menu" x-cloak x-show="moreOpen" x-on:click.outside="moreOpen = false">
+                                        <button type="button" wire:click="mountAction('completeWithNote', { activityId: {{ $activity->id }} })">Complete with note…</button>
+                                        <button type="button" wire:click="reschedule({{ $activity->id }}, 'today')">Today</button>
+                                        <button type="button" wire:click="reschedule({{ $activity->id }}, 'tomorrow')">Tomorrow</button>
+                                        <button type="button" wire:click="reschedule({{ $activity->id }}, 'next week')">Next week</button>
+                                        <button type="button" class="is-danger" wire:click="cancelActivity({{ $activity->id }})">Cancel</button>
+                                    </div>
+                                </div>
+                            </div>
                         </article>
                     @endforeach
                 </section>
@@ -170,6 +214,10 @@
                         && ($message->kind === 'system' || $authorName === \Coolsam\Chatter\Chatter\ChatterSettings::$systemAuthor);
                     $isMail = $this->messageIsExternal($message);
                     $isInternalComment = $message->kind === 'comment' && (bool) ($message->subtype?->internal);
+                    $authUser = auth()->user();
+                    $isYou = $authUser instanceof \Illuminate\Database\Eloquent\Model
+                        && $message->author_type === $authUser->getMorphClass()
+                        && (string) $message->author_id === (string) $authUser->getKey();
                 @endphp
 
                 @if ($activityEvent)
@@ -245,7 +293,7 @@
                                                     <span class="fc-change-old fc-clamp" title="{{ $change['old'] }}">{{ $change['old'] }}</span>
                                                     <span class="fc-change-new fc-clamp" title="{{ $change['new'] }}">{{ $change['new'] }}</span>
                                                 @else
-                                                    <span class="fc-change-pair">
+                                                    <span class="fc-change-pill">
                                                         <span class="fc-change-old" title="{{ $change['old'] }}">{{ $change['old'] }}</span>
                                                         <span class="fc-change-arrow" aria-hidden="true">→</span>
                                                         <span class="fc-change-new" title="{{ $change['new'] }}">{{ $change['new'] }}</span>
@@ -272,6 +320,9 @@
                             <div class="fc-entry-main">
                                 <header class="fc-message-meta">
                                     <strong>{{ $authorName }}</strong>
+                                    @if ($isYou)
+                                        <span class="fc-you-badge">You</span>
+                                    @endif
                                     <time>{{ $message->created_at?->format('M j, g:i A') }}</time>
                                     @if ($isMail)
                                         <span class="fc-envelope" title="Email" aria-hidden="true">
@@ -282,9 +333,9 @@
                                         </span>
                                     @endif
                                     @if ($message->kind === 'note')
-                                        <span class="fc-note-label">Note</span>
+                                        <span class="fc-kind-label is-note">Note</span>
                                     @elseif ($isInternalComment)
-                                        <span class="fc-note-label">Internal</span>
+                                        <span class="fc-kind-label is-internal">Internal</span>
                                     @endif
                                     @if ($message->edited_at)
                                         <em>edited</em>
@@ -299,6 +350,18 @@
                                         @if (filled($message->mail_subject))
                                             <p class="fc-mail-subject">Subject: {{ $message->mail_subject }}</p>
                                         @endif
+                                        <div class="fc-body">
+                                            {!! $translations[$message->id] ?? $message->body !!}
+                                        </div>
+                                    </div>
+                                @elseif ($message->kind === 'note')
+                                    <div class="fc-note-card">
+                                        <div class="fc-body">
+                                            {!! $translations[$message->id] ?? $message->body !!}
+                                        </div>
+                                    </div>
+                                @elseif ($isInternalComment)
+                                    <div class="fc-internal-card">
                                         <div class="fc-body">
                                             {!! $translations[$message->id] ?? $message->body !!}
                                         </div>
@@ -323,12 +386,6 @@
                                     </div>
                                 @endif
                                 @include('chatter::components.message-reactions', ['message' => $message])
-                                @if ($editingId === $message->id)
-                                    <div class="fc-edit">
-                                        <textarea wire:model="editBody">{{ strip_tags($message->body) }}</textarea>
-                                        <button type="button" class="fc-primary" wire:click="saveEdit">Save</button>
-                                    </div>
-                                @endif
                             </div>
                         </div>
                     </li>
