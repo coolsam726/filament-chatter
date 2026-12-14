@@ -15,7 +15,6 @@ Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, interna
 ## Contents
 
 - [Overview](#overview)
-- [Screenshots](#screenshots)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -34,33 +33,9 @@ Filament Chatter adds a sticky **chatter panel** to Filament resource Edit and V
 
 The panel supports **light and dark** Filament themes, **rich-text** composition (mentions, attachments, emoji reactions), and optional **inbound email** so replies land on the correct record.
 
-## Screenshots
-
-**Record view with the chatter panel** — messages, field tracking, notes, activities, attachments, and subtype filters on one timeline.
-
 | Light | Dark |
 |-------|------|
 | ![Chatter on a Filament record page (light)](./docs/images/chatter-record-light.jpg) | ![Chatter on a Filament record page (dark)](./docs/images/chatter-record-dark.jpg) |
-
-**Light / dark preview** — the same UI fused into one hero-style shot:
-
-![Light and dark chatter](./docs/images/chatter-light-dark.jpg)
-
-**External message** — mail-style composer with recipients, rich text, and attachments:
-
-![External message modal](./docs/images/external-message.jpg)
-
-**Schedule an activity** — type, due date, assignee, and plain-text note:
-
-![Schedule Activity](./docs/images/schedule-activity.jpg)
-
-**Log a note** — internal notes with the same rich-text editor and file uploads:
-
-![Log a note](./docs/images/log-note.jpg)
-
-**Followers** — manage who receives chatter notifications for the record:
-
-![Followers panel](./docs/images/followers.jpg)
 
 ## Features
 
@@ -218,6 +193,30 @@ class EditInvoice extends EditRecord
 Edit pages keep the form and the sticky chatter panel side by side:
 
 ![Edit record with chatter panel](./docs/images/edit-with-chatter.jpg)
+
+### Messages
+
+External (email-style) and Internal composers send rich-text posts to followers, with optional attachments:
+
+![External message modal](./docs/images/external-message.jpg)
+
+### Notes
+
+Use **Note** for internal discussion that stays on the record timeline:
+
+![Log a note](./docs/images/log-note.jpg)
+
+### Activities
+
+Schedule to-dos, calls, meetings, and similar work items with a due date and assignee:
+
+![Schedule Activity](./docs/images/schedule-activity.jpg)
+
+### Followers
+
+Manage who receives chatter notifications for the record:
+
+![Followers panel](./docs/images/followers.jpg)
 
 ### Portal (front-office)
 
