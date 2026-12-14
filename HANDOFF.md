@@ -1,20 +1,20 @@
 # Filament Chatter — current-state handoff
 
 **Date:** 14 Dec 2026  
-**Path:** `/home/smaosa/Projects/filament-chatter` (WSL Debian)  
+**Path:** `/home/smaosa/filament-plugins/filament-chatter`  
 **Package:** `coolsam/filament-chatter`  
 **Namespace:** `Coolsam\Chatter`  
 **Remote:** https://github.com/coolsam726/filament-chatter  
-**Branch:** `main` @ `71871fd` (clean, matches `origin/main`)  
-**Release:** `v1.0.0` tagged on GitHub  
+**Branch:** see git (`chore/handoff-followups` while open, then `main`)  
+**Release:** `v1.0.0` on Packagist + GitHub tag  
 
-Do not recreate the package. Prefer continuing from this tree under WSL (`php`, `composer`, and `git` are the Debian ones).
+Do not recreate the package. Prefer continuing from this tree (`php`, `composer`, and `git` on the host).
 
 ---
 
 ## One-line status
 
-Released Odoo-style Filament v5 chatter plugin: panel UX, tracking (including related lines), followers/mail, activities, attachments, reactions, install command, audit log, CI with 100% `src/` line coverage on PHP 8.3–8.5. Working tree is clean on `main`.
+Released Odoo-style Filament v5 chatter plugin with panel UX, tracking (including related lines), followers/mail, activities, attachments, reactions, install command, audit log, and CI (Pint / PHPStan / PHPUnit / 100% `src/` coverage) on PHP 8.3–8.5. Codecov upload is wired on the PHP 8.4 Coverage job; add `CODECOV_TOKEN` for authenticated uploads. Handoff follow-ups: quiet installer gap tests, stale branch cleanup, README extension/Echo docs, workbench smoke test + host checklist.
 
 ---
 
@@ -32,13 +32,11 @@ Released Odoo-style Filament v5 chatter plugin: panel UX, tracking (including re
 | Filament | ^5.0 |
 | PHP | ^8.3 |
 
-Original plan-era names (`filamentchatter/filament-chatter`, `FilamentChatter\`) were renamed under Coolsam packaging in PR #1.
-
 ---
 
 ## Git / PR history
 
-All listed PRs are **merged** into `main`:
+Merged into `main`:
 
 1. `#1` Odoo-style chatter: Coolsam packaging, Filament actions, panel UX  
 2. `#2` Prep for release — CI and documentation  
@@ -46,10 +44,9 @@ All listed PRs are **merged** into `main`:
 4. `#4` Add PHP 8.5 to the PHPUnit matrix  
 5. `#5` Run Pint and PHPStan on PHP 8.3–8.5  
 6. `#6` Run Coverage across PHP 8.3–8.5  
+7. `#7` Current-state handoff document  
 
-Local leftover branches still exist (`ci/coverage-php-8.5`, `ci/php-8.5-matrix`, `ci/pint-phpstan-php-8.5`, `feature/chatter-filament-actions`, `fix/ci-coverage`, `release/polish`). Safe to delete locally/remotely once confirmed unused; they are not ahead of `main` in meaningful product work.
-
-No open PRs at handoff time.
+Follow-up PR on this branch: quiet `InstallationGapsTest`, Codecov upload + badge, workbench smoke, docs polish, delete stale remote branches.
 
 ---
 
@@ -60,14 +57,8 @@ CI workflow: `.github/workflows/tests.yml`
 - **Pint** · PHP 8.3 / 8.4 / 8.5  
 - **PHPStan** (Larastan) · same matrix · `composer analyse`  
 - **PHPUnit** · same matrix · `--no-coverage`  
-- **Coverage** · same matrix · `pcov` + `bin/assert-coverage.php` requires **100% line coverage of `src/`**
-
-Local last run (PHP 8.4.21, WSL):
-
-```
-OK, but there were issues!
-Tests: 81, Assertions: 1112, Warnings: 3, Deprecations: 3
-```
+- **Coverage** · same matrix · `pcov` + `bin/assert-coverage.php` requires **100% line coverage of `src/`**  
+- **Codecov** · upload from Coverage · PHP 8.4 only (`CODECOV_TOKEN` secret; `fail_ci_if_error: false` until token is set)
 
 Scripts:
 
@@ -78,14 +69,7 @@ composer test
 composer test-coverage   # needs pcov/xdebug
 ```
 
-### Known test noise (non-failing)
-
-From `Coolsam\Chatter\Tests\Unit\InstallationGapsTest::test_installer_failure_and_edge_paths`:
-
-1. **Warnings (3):** intentional unreadable paths under `/tmp/...` produce `file_get_contents` / `file_put_contents` permission warnings in `ApplicationScanner` / `Installer`.  
-2. **Deprecations (3):** tests assign dynamic `$writeEnvironment` on `InstallationRequest` (PHP 8.4 dynamic-property deprecation). Prefer a real property or reflection if you want a clean run.
-
-These do not fail the suite.
+Installer FS helpers silence permission failures (`@file_get_contents` / `@file_put_contents`). Do not reintroduce dynamic `writeEnvironment` on `InstallationRequest` — env writes follow `mailDomain` / inbound token fields.
 
 ---
 
@@ -98,90 +82,49 @@ These do not fail the suite.
 - Resource: `Coolsam\Chatter\Resources\Concerns\HasChatter` + `chatter(Chatter $chatter): Chatter`  
 - Pages: `ChatterEditRecord` / `ChatterViewRecord` or trait `HasChatterPanel`  
 - Embed: `ChatterEntry::make()` or `<x-chatter::portal :record="$model" />`  
-- Installer: `php artisan filament-chatter:install` (alias `chatter:install`) — publishes config/migrations and can wire panels, models, resources  
+- Installer: `php artisan filament-chatter:install` (alias `chatter:install`)
 
-Plugin knobs: `systemAuthor`, `mailDomain`, `settingsNavigation`, `internalUsing`, `externalContact`, mentionables, channel/assistant/translator bindings, `#` channel-mention hook.
+Plugin knobs: `systemAuthor`, `mailDomain`, `settingsNavigation`, `internalUsing`, `externalContact`, mentionables, `assistant` / `translator` / `channel`, `#` channel-mention hook.
 
-Registry fills from installed Filament panels on `App::booted`; observers rediscover if the static registry is empty so queue workers still track.
+### Tracking / followers / activities / mail
 
-### Thread & panel
-
-Sticky `lg` 12-col layout (form/relations 8, chatter 4). Composer on top, activities, files, thread newest-first. Styles via published/served `fc-` CSS (`resources/css/chatter.css` + stylesheet controller) so host Tailwind scans do not strip utilities.
-
-Message kinds in use: external/email-style, internal, note, activity/system tracking. Filament actions drive much of the panel UX (`Livewire\Concerns\HasChatterActions`). Emoji reactions via Filament emoji picker.
-
-### Tracking
-
-- `track([...])`, `trackMoney()`, `trackRelation()` for BelongsTo/FK titles  
-- `trackRelations([...])` for hasMany line create/update/delete onto the **parent** timeline (`Services\RelatedTracker`) — child models do not need the trait for that  
-- One write → one system message + many tracking rows; record display name stored on the message  
-- Sensitive / hidden attributes skipped  
-- Context pauses: `withoutChatterTracking`, `withoutChatterSubscription`, `withoutChatter`  
-
-### Followers & notifications
-
-Subtype subscriptions (seeded Discussions / Note / Activities), auto-subscribe opt-ins, suggested recipients, database bell + mail fan-out, blacklist, bounce recording. Mentions notify even on internal notes. Small mail batches send sync; large/`force_queue` queue explicitly (`ChatterMessageMail` is not `ShouldQueue` itself).
-
-### Activities & files
-
-Activity types/plans, schedule / complete / reschedule / cancel, My Activities page, topbar hook, `ChatterActivityColumn`, followers bulk action. Attachments with policy-checked download/preview, primary flag.
-
-### Mail gateway
-
-Full composer (To/Cc/subject/templates/schedule/canned), inbound MIME ingest, aliases (`HasChatterAlias`), blacklist, reply routing via message-id / `reply+uuid@domain`.
-
-### Extra pages / settings
-
-- **My activities**  
-- **Audit log** (searchable history across records)  
-- Settings resources when `settingsNavigation()`: activity types, templates, canned responses, aliases, blacklists  
+Unchanged from prior handoff: `track` / `trackMoney` / `trackRelation` / `trackRelations`, subtypes + mail fan-out, activities, attachments, inbound MIME, audit log, settings resources.
 
 ### Extension points (host-provided)
 
-`ChatterAssistant`, `ChatterTranslator`, `ChatterChannel` (sms/whatsapp kinds exist; plugin ships database + mail only).
+`ChatterAssistant`, `ChatterTranslator`, `ChatterChannel` (documented in README). Live Echo refresh when broadcasting is enabled.
 
 ---
 
 ## Layout of the tree
 
 ```
-src/                  Coolsam\Chatter (84 PHP files)
-  Chatter/            Config object, registry, thread API, settings, context
-  Services/           Orchestrator, authorizer, notifications, related tracker, sanitizer, inbound, link previews
-  Livewire/           ChatterPanel + HasChatterActions
-  Installation/       Installer, scanner, prompter, PHP source rewriting
-  Filament/           MyActivities, AuditLog, settings resources
-  Models/ + Concerns/ Persistence + InteractsWithChatter / HasChatterAlias
-  Resources/Pages/    HasChatterPanel, ChatterEdit/ViewRecord
-  Console/            install, send-scheduled, ingest-email
-  Http/Controllers/   attachments, email actions, inbound, stylesheet
-database/migrations/  messages, followers, activities, files, mail
+src/                  Coolsam\Chatter
+database/migrations/
 resources/            views, css, lang
-tests/                Feature + Unit (81 tests); heavy coverage-gap suites for 100% gate
+tests/                Feature + Unit (incl. WorkbenchPanelTest)
 bin/assert-coverage.php
 .github/workflows/tests.yml
 workbench/            minimal panel provider for Testbench
 ```
 
-Docs already in-repo: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `LICENSE.md`.
+Docs: `README.md`, `CONTRIBUTING.md` (host verification checklist), `SECURITY.md`, `LICENSE.md`, this file.
 
 ---
 
 ## How to continue
 
-1. Work in WSL: `cd /home/smaosa/Projects/filament-chatter` (this workspace).  
-2. Stay on `main` unless starting a feature branch.  
-3. Keep the coverage gate green — new `src/` lines need tests (many existing gap-closure tests under `tests/Feature/CoverageGaps*.php` and `tests/Unit/*`).  
-4. Prefer `composer lint && composer analyse && composer test` before opening a PR.  
-5. Packagist listing exists for `coolsam/filament-chatter`; confirm the published `v1.0.0` matches the GitHub tag if you cut a follow-up release.
+1. Stay on a feature branch; open PRs into `main`.  
+2. Keep the coverage gate green.  
+3. `composer lint && composer analyse && composer test` before opening a PR.  
+4. After merging Codecov wiring: install the Codecov GitHub app for `coolsam726/filament-chatter`, add `CODECOV_TOKEN`, confirm the badge turns green on the next Coverage run.  
+5. Full browser pass still needs a real Filament host (see CONTRIBUTING). Package CI covers workbench panel registration.
 
-### Sensible next work (if picking up cold)
+### Still optional
 
-- Clean `InstallationGapsTest` warnings/deprecations for a fully quiet PHPUnit run.  
-- Delete stale merged remote branches.  
-- Wire a live Codecov (or similar) badge; README notes the 100% badge is static until then.  
-- Browser/manual pass in a real Filament host app (package has Testbench + workbench provider, not a full demo app).  
-- Optional: Packagist / docs polish, portal/Echo demos, host channel drivers.
+- Packagist / release notes for a patch after this follow-up if you cut `v1.0.1`.  
+- Deeper host channel drivers (SMS / WhatsApp) beyond the documented contract.  
+- First-party demo app (out of scope for the library repo unless product asks for it).
 
 ---
 
@@ -192,7 +135,7 @@ Docs already in-repo: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `LICENSE.md
 - Customers are not auto-subscribed; `subscribeOnCreate` / `subscribeUsers` are opt-in.  
 - Internal subtypes do not notify followers (mentions/explicit recipients still do).  
 - Portal posts require view ability before `authorize: false` post.  
-- Related hasMany tracking is configured on the **parent** resource via `trackRelations()`, not on child models.  
+- Related hasMany tracking is configured on the **parent** resource via `trackRelations()`.  
 - Do not drop the 100% `src/` coverage assert without an explicit product decision.
 
 ---
@@ -200,7 +143,7 @@ Docs already in-repo: `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `LICENSE.md
 ## Quick verify
 
 ```bash
-cd /home/smaosa/Projects/filament-chatter
-git status -sb          # expect: ## main...origin/main
-composer test           # expect: 81 tests OK (warnings/deprecations as above)
+cd /home/smaosa/filament-plugins/filament-chatter
+git status -sb
+composer test
 ```

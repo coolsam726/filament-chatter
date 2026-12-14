@@ -16,6 +16,10 @@ class WorkbenchPanelProvider extends PanelProvider
             ->id('workbench')
             ->default()
             ->path('admin')
-            ->plugin(ChatterPlugin::make());
+            ->plugin(
+                ChatterPlugin::make()
+                    ->systemAuthor('System')
+                    ->settingsNavigation(),
+            );
     }
 }

@@ -194,7 +194,7 @@ class ApplicationScanner
 
     private function read(string $path): string
     {
-        $contents = file_get_contents($path);
+        $contents = @file_get_contents($path);
 
         return $contents === false ? '' : $contents;
     }

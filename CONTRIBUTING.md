@@ -40,4 +40,21 @@ Before submitting a pull request:
 - **One pull request per feature** - If you want to do more than one thing, send multiple pull requests.
 - **Send coherent history** - Make sure each individual commit in your pull request is meaningful.
 
+## Host / workbench verification
+
+This package is a library: Testbench + `workbench/app/Providers/WorkbenchPanelProvider.php` cover panel registration in CI. Before a release, also smoke-test in a real Filament v5 host:
+
+1. `composer require coolsam/filament-chatter` (or path repository to this clone).
+2. `php artisan filament-chatter:install` (or wire the plugin manually).
+3. Open an Edit / View page with `HasChatter` / `ChatterEditRecord` and confirm composer, thread, activities, files, and reactions.
+4. Post as an internal user (note + external), attach a file, schedule an activity, check My activities / Audit log.
+5. Optional: enable broadcasting and confirm the panel refreshes after another session posts; embed `<x-chatter::portal />` on a front-office page.
+
+Local package-only smoke (no full demo app):
+
+```bash
+composer test
+# optional: vendor/bin/testbench serve  # start yourself; do not leave it running in automation
+```
+
 **Happy coding**!
