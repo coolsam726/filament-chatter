@@ -61,6 +61,17 @@ class ActivityType extends Model
     /**
      * Heroicon name for UI cards / toggle buttons (Blade @svg or Filament icons()).
      */
+    public function getLabel(): string
+    {
+        $translationKey = "filament-chatter::chatter.activity_types.{$this->key}";
+
+        if (trans()->has($translationKey)) {
+            return __($translationKey);
+        }
+
+        return (string) $this->name;
+    }
+
     public function resolvedIcon(): string
     {
         if (is_string($this->icon) && $this->icon !== '') {

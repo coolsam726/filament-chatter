@@ -22,6 +22,7 @@ Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, interna
 - [Tracking](#tracking)
 - [Authorization](#authorization)
 - [Configuration](#configuration)
+- [Translations](#translations)
 - [Built-in pages](#built-in-pages)
 - [Security](#security)
 - [Testing](#testing)
@@ -298,6 +299,20 @@ Publishable file: `config/chatter.php`.
 | `system_author` | Display name for system messages |
 
 Related-line tracking is **not** configured here — use `trackRelations()` on the resource `chatter()` method.
+
+## Translations
+
+UI strings use the `filament-chatter` translator namespace (for example `__('filament-chatter::chatter.actions.mark_done')`). The package ships PHP files under `resources/lang/{locale}/chatter.php` for the same locales Filament v5 provides.
+
+Host apps pick the active locale as usual (`app()->setLocale()`, user/panel locale, etc.). To override package copy in your app:
+
+```bash
+php artisan vendor:publish --tag=filament-chatter-translations
+```
+
+That publishes files to `lang/vendor/filament-chatter/`.
+
+Built-in activity type **keys** (`todo`, `email`, `call`, `meeting`, `upload`) resolve labels from lang files via `ActivityType::getLabel()`. Custom activity types (and seed/DB `name` values) stay as stored data unless you add matching `activity_types.{key}` entries after publishing translations. Follower subtype names and other host-seeded labels remain data.
 
 ## Built-in pages
 

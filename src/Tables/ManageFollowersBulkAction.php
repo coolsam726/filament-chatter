@@ -14,16 +14,16 @@ class ManageFollowersBulkAction
     public static function make(): BulkAction
     {
         return BulkAction::make('manageChatterFollowers')
-            ->label('Followers')
+            ->label(__('filament-chatter::chatter.actions.followers'))
             ->schema([
                 Select::make('operation')
                     ->options([
-                        'add' => 'Add',
-                        'remove' => 'Remove',
+                        'add' => __('filament-chatter::chatter.bulk.add'),
+                        'remove' => __('filament-chatter::chatter.bulk.remove'),
                     ])
                     ->required(),
                 Select::make('user_id')
-                    ->label('User')
+                    ->label(__('filament-chatter::chatter.fields.user'))
                     ->options(function (): array {
                         $model = config('auth.providers.users.model');
 

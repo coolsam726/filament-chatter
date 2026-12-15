@@ -45,14 +45,14 @@ class ChatterActivityWidget extends Widget
     {
         $activity = $this->ownedOpenActivity($activityId);
         app(ChatterService::class)->completeActivity($activity);
-        Notification::make()->title('Activity marked done')->success()->send();
+        Notification::make()->title(__('filament-chatter::chatter.notifications.activity_marked_done'))->success()->send();
     }
 
     public function reschedule(int $activityId, string $due): void
     {
         $activity = $this->ownedOpenActivity($activityId);
         app(ChatterService::class)->rescheduleActivity($activity, $due);
-        Notification::make()->title('Activity rescheduled')->success()->send();
+        Notification::make()->title(__('filament-chatter::chatter.notifications.activity_rescheduled'))->success()->send();
     }
 
     protected function ownedOpenActivity(int $activityId): Activity

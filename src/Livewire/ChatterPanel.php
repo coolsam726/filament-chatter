@@ -538,7 +538,7 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
         JS);
 
         Notification::make()
-            ->title('Link copied')
+            ->title(__('filament-chatter::chatter.notifications.link_copied'))
             ->success()
             ->send();
     }

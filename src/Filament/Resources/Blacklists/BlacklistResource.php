@@ -22,11 +22,17 @@ class BlacklistResource extends Resource
 
     protected static bool $isDiscovered = false;
 
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('filament-chatter::chatter.navigation.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('filament-chatter::chatter.navigation.blacklist');
+    }
+
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedNoSymbol;
-
-    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
-
-    protected static ?string $navigationLabel = 'Blacklist';
 
     public static function form(Schema $schema): Schema
     {

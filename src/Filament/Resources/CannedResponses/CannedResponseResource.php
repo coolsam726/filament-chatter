@@ -23,11 +23,17 @@ class CannedResponseResource extends Resource
 
     protected static bool $isDiscovered = false;
 
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('filament-chatter::chatter.navigation.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('filament-chatter::chatter.navigation.canned_responses');
+    }
+
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedChatBubbleLeftRight;
-
-    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
-
-    protected static ?string $navigationLabel = 'Canned responses';
 
     public static function form(Schema $schema): Schema
     {

@@ -3,7 +3,7 @@
     class="fc-split-resizer"
     role="separator"
     aria-orientation="vertical"
-    aria-label="{{ __('chatter::chatter.resize_panel') }}"
+    aria-label="{{ __('filament-chatter::chatter.panel.resize') }}"
     x-data="{
         key: 'filament-chatter:panel-width',
         minChatter: 300,

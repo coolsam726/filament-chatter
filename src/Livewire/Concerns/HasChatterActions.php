@@ -36,11 +36,11 @@ trait HasChatterActions
     public function externalAction(): Action
     {
         return Action::make('external')
-            ->label('External')
+            ->label(__('filament-chatter::chatter.actions.external'))
             ->slideOver()
             ->modalWidth(Width::TwoExtraLarge)
-            ->modalHeading('External message')
-            ->modalSubmitActionLabel('Send')
+            ->modalHeading(__('filament-chatter::chatter.modals.external_message'))
+            ->modalSubmitActionLabel(__('filament-chatter::chatter.actions.send'))
             ->visible(fn (): bool => $this->canUseComposer())
             ->extraAttributes(['class' => 'fc-action-mode is-external'], merge: true)
             ->extraModalWindowAttributes(['class' => 'fc-slideover is-external'], merge: true)
@@ -72,17 +72,17 @@ trait HasChatterActions
             })
             ->schema([
                 Select::make('recipients')
-                    ->label('Recipients')
+                    ->label(__('filament-chatter::chatter.fields.recipients'))
                     ->multiple()
                     ->searchable()
                     ->options(fn (): array => $this->followerRecipientOptions())
-                    ->helperText('Followers who will be emailed through the existing notification path.'),
+                    ->helperText(__('filament-chatter::chatter.helpers.recipients')),
                 RichEditor::make('body')
-                    ->label('Message')
+                    ->label(__('filament-chatter::chatter.fields.message'))
                     ->required()
                     ->columnSpanFull(),
                 FileUpload::make('attachments')
-                    ->label('Attachments')
+                    ->label(__('filament-chatter::chatter.fields.attachments'))
                     ->multiple()
                     ->storeFiles(false)
                     ->previewable()
@@ -98,11 +98,11 @@ trait HasChatterActions
     public function internalAction(): Action
     {
         return Action::make('internal')
-            ->label('Internal')
+            ->label(__('filament-chatter::chatter.actions.internal'))
             ->slideOver()
             ->modalWidth(Width::TwoExtraLarge)
-            ->modalHeading('Internal message')
-            ->modalSubmitActionLabel('Send')
+            ->modalHeading(__('filament-chatter::chatter.modals.internal_message'))
+            ->modalSubmitActionLabel(__('filament-chatter::chatter.actions.send'))
             ->visible(fn (): bool => $this->canUseInternalComposer())
             ->extraAttributes(['class' => 'fc-action-mode is-internal'], merge: true)
             ->extraModalWindowAttributes(['class' => 'fc-slideover is-internal'], merge: true)
@@ -112,12 +112,12 @@ trait HasChatterActions
             ])
             ->schema([
                 RichEditor::make('body')
-                    ->label('Message')
+                    ->label(__('filament-chatter::chatter.fields.message'))
                     ->required()
-                    ->helperText('This is internal. It is not emailed.')
+                    ->helperText(__('filament-chatter::chatter.helpers.internal_message'))
                     ->columnSpanFull(),
                 FileUpload::make('attachments')
-                    ->label('Attachments')
+                    ->label(__('filament-chatter::chatter.fields.attachments'))
                     ->multiple()
                     ->storeFiles(false)
                     ->previewable()
@@ -133,11 +133,11 @@ trait HasChatterActions
     public function noteAction(): Action
     {
         return Action::make('note')
-            ->label('Note')
+            ->label(__('filament-chatter::chatter.actions.note'))
             ->slideOver()
             ->modalWidth(Width::TwoExtraLarge)
-            ->modalHeading('Log a note')
-            ->modalSubmitActionLabel('Log')
+            ->modalHeading(__('filament-chatter::chatter.modals.log_a_note'))
+            ->modalSubmitActionLabel(__('filament-chatter::chatter.actions.log'))
             ->visible(fn (): bool => $this->canUseInternalComposer())
             ->extraAttributes(['class' => 'fc-action-mode is-note'], merge: true)
             ->extraModalWindowAttributes(['class' => 'fc-slideover is-note'], merge: true)
@@ -147,11 +147,11 @@ trait HasChatterActions
             ])
             ->schema([
                 RichEditor::make('body')
-                    ->label('Note')
+                    ->label(__('filament-chatter::chatter.fields.note'))
                     ->required()
                     ->columnSpanFull(),
                 FileUpload::make('attachments')
-                    ->label('Attachments')
+                    ->label(__('filament-chatter::chatter.fields.attachments'))
                     ->multiple()
                     ->storeFiles(false)
                     ->previewable()
@@ -167,11 +167,11 @@ trait HasChatterActions
     public function activityAction(): Action
     {
         return Action::make('activity')
-            ->label('Activity')
+            ->label(__('filament-chatter::chatter.actions.activity'))
             ->slideOver()
             ->modalWidth(Width::Large)
-            ->modalHeading('Schedule Activity')
-            ->modalSubmitActionLabel('Save')
+            ->modalHeading(__('filament-chatter::chatter.modals.schedule_activity'))
+            ->modalSubmitActionLabel(__('filament-chatter::chatter.actions.save'))
             ->visible(fn (): bool => ! $this->portal)
             ->extraAttributes(['class' => 'fc-action-mode'], merge: true)
             ->extraModalWindowAttributes(['class' => 'fc-slideover is-activity'], merge: true)
@@ -181,7 +181,7 @@ trait HasChatterActions
 
                 return [
                     'type' => 'todo',
-                    'summary' => $type instanceof ActivityType ? (string) $type->name : 'To-do',
+                    'summary' => $type instanceof ActivityType ? $type->getLabel() : __('filament-chatter::chatter.activities.todo_fallback'),
                     'due' => null,
                     'assignee' => $user instanceof Model
                         ? $user->getMorphClass().'|'.$user->getKey()
@@ -191,7 +191,7 @@ trait HasChatterActions
             })
             ->schema([
                 ToggleButtons::make('type')
-                    ->label('Type')
+                    ->label(__('filament-chatter::chatter.fields.type'))
                     ->required()
                     ->options(fn (): array => $this->activityTypeOptions())
                     ->icons(fn (): array => $this->activityTypeIcons())
@@ -204,29 +204,29 @@ trait HasChatterActions
                         $typeNames = array_values($this->activityTypeOptions());
 
                         if ($summary === '' || in_array($summary, $typeNames, true)) {
-                            $set('summary', $type instanceof ActivityType ? (string) $type->name : '');
+                            $set('summary', $type instanceof ActivityType ? $type->getLabel() : '');
                         }
                     }),
                 TextInput::make('summary')
-                    ->label('Summary')
+                    ->label(__('filament-chatter::chatter.fields.summary'))
                     ->required()
                     ->maxLength(255),
                 DatePicker::make('due')
-                    ->label('Due date')
+                    ->label(__('filament-chatter::chatter.fields.due_date'))
                     ->native(false),
                 Select::make('assignee')
-                    ->label('Assigned to')
+                    ->label(__('filament-chatter::chatter.fields.assigned_to'))
                     ->required()
                     ->options(fn (): array => $this->assigneeOptions())
                     ->searchable(),
                 Textarea::make('note')
-                    ->label('Note')
+                    ->label(__('filament-chatter::chatter.fields.note'))
                     ->rows(4)
-                    ->helperText('Plain text: activity notes are stored as text, not rich HTML.'),
+                    ->helperText(__('filament-chatter::chatter.helpers.activity_note')),
             ])
             ->extraModalFooterActions(fn (Action $action): array => [
                 $action->makeModalSubmitAction('markDone', arguments: ['complete' => true])
-                    ->label('Mark Done')
+                    ->label(__('filament-chatter::chatter.actions.mark_done_title'))
                     ->color('gray'),
             ])
             ->action(function (array $data, array $arguments): void {
@@ -254,11 +254,11 @@ trait HasChatterActions
     public function editMessageAction(): Action
     {
         return Action::make('editMessage')
-            ->label('Edit')
+            ->label(__('filament-chatter::chatter.actions.edit'))
             ->slideOver()
             ->modalWidth(Width::TwoExtraLarge)
-            ->modalHeading('Edit message')
-            ->modalSubmitActionLabel('Save')
+            ->modalHeading(__('filament-chatter::chatter.modals.edit_message'))
+            ->modalSubmitActionLabel(__('filament-chatter::chatter.actions.save'))
             ->extraModalWindowAttributes(['class' => 'fc-slideover is-edit'], merge: true)
             ->fillForm(function (array $arguments): array {
                 $message = Message::query()->forSubject($this->record())->find($arguments['messageId'] ?? null);
@@ -269,7 +269,7 @@ trait HasChatterActions
             })
             ->schema([
                 RichEditor::make('body')
-                    ->label('Message')
+                    ->label(__('filament-chatter::chatter.fields.message'))
                     ->required()
                     ->columnSpanFull(),
             ])
@@ -286,11 +286,11 @@ trait HasChatterActions
     public function completeWithNoteAction(): Action
     {
         return Action::make('completeWithNote')
-            ->label('Complete with note')
+            ->label(__('filament-chatter::chatter.actions.complete_with_note'))
             ->slideOver()
             ->modalWidth(Width::Large)
-            ->modalHeading('Mark activity done')
-            ->modalSubmitActionLabel('Mark done')
+            ->modalHeading(__('filament-chatter::chatter.modals.mark_activity_done'))
+            ->modalSubmitActionLabel(__('filament-chatter::chatter.actions.mark_done'))
             ->extraModalWindowAttributes(['class' => 'fc-slideover is-activity'], merge: true)
             ->fillForm([
                 'feedback' => '',
@@ -298,11 +298,11 @@ trait HasChatterActions
             ])
             ->schema([
                 Textarea::make('feedback')
-                    ->label('Feedback')
+                    ->label(__('filament-chatter::chatter.fields.feedback'))
                     ->rows(4)
-                    ->helperText('Optional note stored on the completed activity.'),
+                    ->helperText(__('filament-chatter::chatter.helpers.feedback')),
                 FileUpload::make('attachments')
-                    ->label('Attachments')
+                    ->label(__('filament-chatter::chatter.fields.attachments'))
                     ->multiple()
                     ->storeFiles(false)
                     ->previewable()
@@ -321,14 +321,14 @@ trait HasChatterActions
     public function searchAction(): Action
     {
         return Action::make('search')
-            ->label('Search')
+            ->label(__('filament-chatter::chatter.actions.search'))
             ->icon(Heroicon::MagnifyingGlass)
             ->iconButton()
             ->slideOver()
             ->modalWidth(Width::Large)
-            ->modalHeading('Search this thread')
+            ->modalHeading(__('filament-chatter::chatter.modals.search_this_thread'))
             ->modalSubmitAction(false)
-            ->modalCancelActionLabel('Close')
+            ->modalCancelActionLabel(__('filament-chatter::chatter.actions.close'))
             ->extraAttributes(['class' => 'fc-action-tool'], merge: true)
             ->fillForm([
                 'query' => '',
@@ -336,12 +336,12 @@ trait HasChatterActions
             ])
             ->schema([
                 TextInput::make('query')
-                    ->label('Search')
-                    ->placeholder('Search this thread')
+                    ->label(__('filament-chatter::chatter.fields.search'))
+                    ->placeholder(__('filament-chatter::chatter.placeholders.search_this_thread'))
                     ->live(debounce: 300),
                 Select::make('message_id')
-                    ->label('Results')
-                    ->placeholder('Choose a message')
+                    ->label(__('filament-chatter::chatter.fields.results'))
+                    ->placeholder(__('filament-chatter::chatter.placeholders.choose_a_message'))
                     ->options(function (Get $get): array {
                         $term = trim((string) $get('query'));
 
@@ -373,14 +373,14 @@ trait HasChatterActions
     public function followersAction(): Action
     {
         return Action::make('followers')
-            ->label('Followers')
+            ->label(__('filament-chatter::chatter.actions.followers'))
             ->icon(Heroicon::Users)
             ->iconButton()
             ->badge(fn (): ?string => $this->portal ? null : (string) $this->record()->chatter()->followers()->count())
             ->slideOver()
             ->modalWidth(Width::Large)
-            ->modalHeading('Followers')
-            ->modalSubmitActionLabel(fn (): string => $this->isFollowing() ? 'Unfollow' : 'Follow')
+            ->modalHeading(__('filament-chatter::chatter.modals.followers'))
+            ->modalSubmitActionLabel(fn (): string => $this->isFollowing() ? __('filament-chatter::chatter.actions.unfollow') : __('filament-chatter::chatter.actions.follow'))
             ->visible(fn (): bool => ! $this->portal)
             ->extraAttributes(['class' => 'fc-action-tool'], merge: true)
             ->fillForm(fn (): array => [
@@ -388,8 +388,8 @@ trait HasChatterActions
             ])
             ->schema([
                 Select::make('add')
-                    ->label('Add follower')
-                    ->placeholder('Choose someone')
+                    ->label(__('filament-chatter::chatter.fields.add_follower'))
+                    ->placeholder(__('filament-chatter::chatter.placeholders.choose_someone'))
                     ->options(fn (): array => $this->followerAddOptions())
                     ->searchable()
                     ->visible(fn (): bool => app(ChatterAuthorizer::class)->canManageFollowers(auth()->user(), $this->record())),
@@ -421,21 +421,21 @@ trait HasChatterActions
     public function filesAction(): Action
     {
         return Action::make('files')
-            ->label('Files')
+            ->label(__('filament-chatter::chatter.actions.files'))
             ->icon(Heroicon::PaperClip)
             ->iconButton()
             ->badge(fn (): string => (string) $this->files()->count())
             ->slideOver()
             ->modalWidth(Width::TwoExtraLarge)
-            ->modalHeading('Files')
-            ->modalSubmitActionLabel('Attach files')
+            ->modalHeading(__('filament-chatter::chatter.modals.files'))
+            ->modalSubmitActionLabel(__('filament-chatter::chatter.actions.attach_files'))
             ->extraAttributes(['class' => 'fc-action-tool'], merge: true)
             ->fillForm([
                 'uploads' => [],
             ])
             ->schema([
                 FileUpload::make('uploads')
-                    ->label('Upload')
+                    ->label(__('filament-chatter::chatter.fields.upload'))
                     ->multiple()
                     ->storeFiles(false)
                     ->previewable()
@@ -614,7 +614,7 @@ trait HasChatterActions
     protected function activityTypeOptions(): array
     {
         return $this->activityTypes()
-            ->mapWithKeys(fn (ActivityType $type): array => [$type->key => $type->name])
+            ->mapWithKeys(fn (ActivityType $type): array => [$type->key => $type->getLabel()])
             ->all();
     }
 

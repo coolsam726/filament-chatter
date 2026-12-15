@@ -13,7 +13,7 @@ class ChatterActivityColumn
     public static function make(string $name = 'chatter_activity'): TextColumn
     {
         return TextColumn::make($name)
-            ->label('Activity')
+            ->label(__('filament-chatter::chatter.actions.activity'))
             ->state(function (Model $record): ?string {
                 $activity = Activity::nextOpenFor($record);
 
@@ -21,7 +21,7 @@ class ChatterActivityColumn
                     return null;
                 }
 
-                return $activity->summary ?: $activity->type?->name;
+                return $activity->summary ?: $activity->type?->getLabel();
             })
             ->icon(function (Model $record): ?string {
                 return Activity::nextOpenFor($record)?->type?->icon;

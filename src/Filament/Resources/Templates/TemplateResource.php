@@ -23,11 +23,17 @@ class TemplateResource extends Resource
 
     protected static bool $isDiscovered = false;
 
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('filament-chatter::chatter.navigation.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('filament-chatter::chatter.navigation.templates');
+    }
+
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
-
-    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
-
-    protected static ?string $navigationLabel = 'Templates';
 
     public static function form(Schema $schema): Schema
     {
@@ -36,7 +42,7 @@ class TemplateResource extends Resource
             TextInput::make('key')->required(),
             TextInput::make('subject_type')->default(''),
             TextInput::make('mail_subject'),
-            Textarea::make('body')->rows(8)->helperText('Use {{ $record->name }} for record fields.'),
+            Textarea::make('body')->rows(8)->helperText(__('filament-chatter::chatter.helpers.template_body')),
         ]);
     }
 

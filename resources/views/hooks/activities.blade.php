@@ -8,7 +8,7 @@
             ->count();
     @endphp
     <a class="fc-activity-hook" href="{{ \Coolsam\Chatter\Filament\Pages\MyActivities::getUrl() }}">
-        {{ __('filament-chatter::chatter.activities') }}
+        {{ __('filament-chatter::chatter.navigation.activities') }}
         @if ($count > 0)
             <span>{{ $count }}</span>
         @endif

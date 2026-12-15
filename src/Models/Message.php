@@ -164,15 +164,15 @@ class Message extends Model
         }
 
         if ($activity instanceof Activity) {
-            $typeName = $activity->relationLoaded('type') ? $activity->type?->name : null;
+            $typeName = $activity->relationLoaded('type') && $activity->type ? $activity->type->getLabel() : null;
             $summary = filled($activity->summary) ? trim((string) $activity->summary) : null;
             $feedback = filled($activity->feedback) ? trim((string) $activity->feedback) : null;
             $note = filled($activity->note) ? trim((string) $activity->note) : null;
-            $type = filled($typeName) ? trim((string) $typeName) : ($summary ?: 'Activity');
+            $type = filled($typeName) ? trim((string) $typeName) : ($summary ?: __('filament-chatter::chatter.activities.activity'));
             $state = $activity->displayState();
         } else {
             $lines = $this->plainLines();
-            $type = $lines[0] ?? 'Activity';
+            $type = $lines[0] ?? __('filament-chatter::chatter.activities.activity');
             $summary = $lines[1] ?? null;
             $feedback = count($lines) > 2 ? trim(implode("\n", array_slice($lines, 2))) : null;
             $note = null;
@@ -234,10 +234,10 @@ class Message extends Model
         $body = $this->collapsedPlainBody();
 
         if ($changes !== [] && ($body === '' || $this->bodyIsTrackingDump($body, $changes))) {
-            return 'Updated '.implode(', ', array_column($changes, 'label'));
+            return __('filament-chatter::chatter.messages.updated_fields', ['fields' => implode(', ', array_column($changes, 'label'))]);
         }
 
-        return $body !== '' ? $body : 'Updated';
+        return $body !== '' ? $body : __('filament-chatter::chatter.messages.updated');
     }
 
     public function trackingChangeIsLong(string $old, string $new): bool
@@ -251,11 +251,11 @@ class Message extends Model
     protected function activityStateLabel(string $state): string
     {
         return match ($state) {
-            'done' => 'Done',
-            'planned' => 'Planned',
-            'overdue' => 'Overdue',
-            'today' => 'Today',
-            'cancelled' => 'Cancelled',
+            'done' => __('filament-chatter::chatter.states.done'),
+            'planned' => __('filament-chatter::chatter.states.planned'),
+            'overdue' => __('filament-chatter::chatter.states.overdue'),
+            'today' => __('filament-chatter::chatter.states.today'),
+            'cancelled' => __('filament-chatter::chatter.states.cancelled'),
             default => ucfirst($state),
         };
     }
