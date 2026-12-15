@@ -25,11 +25,17 @@ class ActivityTypeResource extends Resource
 
     protected static bool $isDiscovered = false;
 
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('filament-chatter::chatter.navigation.group');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('filament-chatter::chatter.navigation.activity_types');
+    }
+
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
-
-    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
-
-    protected static ?string $navigationLabel = 'Activity types';
 
     public static function form(Schema $schema): Schema
     {
@@ -37,18 +43,18 @@ class ActivityTypeResource extends Resource
             TextInput::make('name')->required(),
             TextInput::make('key')->required(),
             Select::make('category')->options([
-                'todo' => 'To-do',
-                'email' => 'Email',
-                'call' => 'Call',
-                'meeting' => 'Meeting',
-                'upload' => 'Upload',
+                'todo' => __('filament-chatter::chatter.activity_types.todo'),
+                'email' => __('filament-chatter::chatter.activity_types.email'),
+                'call' => __('filament-chatter::chatter.activity_types.call'),
+                'meeting' => __('filament-chatter::chatter.activity_types.meeting'),
+                'upload' => __('filament-chatter::chatter.activity_types.upload'),
             ])->required(),
             TextInput::make('icon'),
             TextInput::make('delay_count')->numeric()->default(0),
             Select::make('delay_unit')->options([
-                'hours' => 'Hours',
-                'days' => 'Days',
-                'weeks' => 'Weeks',
+                'hours' => __('filament-chatter::chatter.delay_units.hours'),
+                'days' => __('filament-chatter::chatter.delay_units.days'),
+                'weeks' => __('filament-chatter::chatter.delay_units.weeks'),
             ])->default('days'),
             Textarea::make('default_note'),
             TextInput::make('subject_type')->default(''),

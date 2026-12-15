@@ -28,20 +28,23 @@ class AuditLog extends Page implements HasTable
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Chatter';
-
     protected static ?int $navigationSort = 11;
 
     protected string $view = 'chatter::pages.audit-log';
 
+    public static function getNavigationGroup(): string|\UnitEnum|null
+    {
+        return __('filament-chatter::chatter.navigation.group');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return __('filament-chatter::chatter.audit_log');
+        return __('filament-chatter::chatter.navigation.audit_log');
     }
 
     public function getTitle(): string|Htmlable
     {
-        return __('filament-chatter::chatter.audit_log');
+        return __('filament-chatter::chatter.navigation.audit_log');
     }
 
     /**
@@ -61,30 +64,30 @@ class AuditLog extends Page implements HasTable
                 ->latest('created_at'))
             ->columns([
                 TextColumn::make('created_at')
-                    ->label(__('filament-chatter::chatter.audit_when'))
+                    ->label(__('filament-chatter::chatter.audit.when'))
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('actor')
-                    ->label(__('filament-chatter::chatter.audit_actor'))
+                    ->label(__('filament-chatter::chatter.audit.actor'))
                     ->state(fn (Message $record): string => $record->authorName()),
                 TextColumn::make('event_type')
-                    ->label(__('filament-chatter::chatter.audit_type'))
+                    ->label(__('filament-chatter::chatter.audit.type'))
                     ->badge()
                     ->state(fn (Message $record): string => $this->eventType($record)),
                 TextColumn::make('subject')
-                    ->label(__('filament-chatter::chatter.audit_subject'))
+                    ->label(__('filament-chatter::chatter.audit.subject'))
                     ->state(fn (Message $record): string => $this->subjectLabel($record))
                     ->description(fn (Message $record): ?string => $this->subjectMeta($record))
                     ->url(fn (Message $record): ?string => $this->subjectUrl($record)),
                 TextColumn::make('summary')
-                    ->label(__('filament-chatter::chatter.audit_summary'))
+                    ->label(__('filament-chatter::chatter.audit.summary'))
                     ->state(fn (Message $record): string => $this->summary($record))
                     ->wrap()
                     ->limit(120),
             ])
             ->filters([
                 SelectFilter::make('model')
-                    ->label(__('filament-chatter::chatter.audit_filter_model'))
+                    ->label(__('filament-chatter::chatter.audit.filter_model'))
                     ->options(fn (): array => $this->modelOptions())
                     ->query(function (Builder $query, array $data): void {
                         $value = $data['value'] ?? null;
@@ -94,7 +97,7 @@ class AuditLog extends Page implements HasTable
                         }
                     }),
                 SelectFilter::make('actor')
-                    ->label(__('filament-chatter::chatter.audit_filter_actor'))
+                    ->label(__('filament-chatter::chatter.audit.filter_actor'))
                     ->options(fn (): array => $this->actorOptions())
                     ->searchable()
                     ->query(function (Builder $query, array $data): void {
@@ -108,7 +111,7 @@ class AuditLog extends Page implements HasTable
                         $query->where('author_type', $type)->where('author_id', $id);
                     }),
                 SelectFilter::make('type')
-                    ->label(__('filament-chatter::chatter.audit_filter_type'))
+                    ->label(__('filament-chatter::chatter.audit.filter_type'))
                     ->options(fn (): array => $this->typeOptions())
                     ->query(function (Builder $query, array $data): void {
                         $value = $data['value'] ?? null;
@@ -296,8 +299,8 @@ class AuditLog extends Page implements HasTable
 
         return [
             ...$kinds,
-            'system' => __('filament-chatter::chatter.audit_type_system'),
-            'activity' => __('filament-chatter::chatter.audit_type_activity'),
+            'system' => __('filament-chatter::chatter.audit.type_system'),
+            'activity' => __('filament-chatter::chatter.audit.type_activity'),
         ];
     }
 }

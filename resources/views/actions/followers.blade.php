@@ -7,9 +7,9 @@
 <section class="fc-followers-action">
     @forelse ($followerRows as $follower)
         <div class="fc-followers-action-row">
-            <span>{{ $follower->actor ? \Coolsam\Chatter\Support\ActorRef::name($follower->actor) : 'Unknown' }}</span>
+            <span>{{ $follower->actor ? \Coolsam\Chatter\Support\ActorRef::name($follower->actor) : __('filament-chatter::chatter.followers.unknown') }}</span>
             @if ($canManage)
-                <button type="button" wire:click="removeFollowerById({{ $follower->id }})">Remove</button>
+                <button type="button" wire:click="removeFollowerById({{ $follower->id }})">{{ __('filament-chatter::chatter.followers.remove') }}</button>
                 @foreach ($subtypes as $subtype)
                     <label>
                         <input
@@ -23,6 +23,6 @@
             @endif
         </div>
     @empty
-        <p>No followers yet.</p>
+        <p>{{ __('filament-chatter::chatter.followers.no_followers_yet') }}</p>
     @endforelse
 </section>

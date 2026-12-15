@@ -96,7 +96,7 @@
         "
     >
         @if ($pinned->isNotEmpty())
-            <section class="fc-pinned" aria-label="Starred messages">
+            <section class="fc-pinned" aria-label="{{ __('filament-chatter::chatter.activities.starred_messages') }}">
                 @foreach ($pinned as $message)
                     <button type="button" class="fc-pinned-chip" wire:click="focusMessage({{ $message->id }})">
                         @include('chatter::components.avatar', [
@@ -104,7 +104,7 @@
                             'system' => ! ($message->author instanceof \Illuminate\Database\Eloquent\Model),
                         ])
                         <span class="fc-pinned-chip-body">
-                            <span class="fc-pinned-chip-label">Starred</span>
+                            <span class="fc-pinned-chip-label">{{ __('filament-chatter::chatter.activities.starred') }}</span>
                             <span class="fc-pinned-chip-preview">{{ \Illuminate\Support\Str::limit(trim(strip_tags($message->body)), 72) }}</span>
                         </span>
                     </button>
@@ -119,14 +119,14 @@
                         @php
                             $state = $activity->displayState();
                             $stateLabel = match ($state) {
-                                'done' => 'Done',
-                                'planned' => 'Planned',
-                                'overdue' => 'Overdue',
-                                'today' => 'Today',
-                                'cancelled' => 'Cancelled',
+                                'done' => __('filament-chatter::chatter.states.done'),
+                                'planned' => __('filament-chatter::chatter.states.planned'),
+                                'overdue' => __('filament-chatter::chatter.states.overdue'),
+                                'today' => __('filament-chatter::chatter.states.today'),
+                                'cancelled' => __('filament-chatter::chatter.states.cancelled'),
                                 default => ucfirst($state),
                             };
-                            $typeName = $activity->type?->name ?: 'Activity';
+                            $typeName = $activity->type?->getLabel() ?: __('filament-chatter::chatter.activities.activity');
                             $summary = trim((string) $activity->summary);
                             $typeIcon = $activity->type?->resolvedIcon() ?? 'heroicon-o-calendar-days';
                             $typeKey = $activity->type?->key ?: 'todo';
@@ -145,21 +145,21 @@
                                         <span class="fc-activity-type">{{ $typeName }}</span>
                                         <span aria-hidden="true">·</span>
                                     @endif
-                                    <span>{{ $activity->due_at?->diffForHumans() ?? 'No due date' }}</span>
+                                    <span>{{ $activity->due_at?->diffForHumans() ?? __('filament-chatter::chatter.activities.no_due_date') }}</span>
                                     @if ($activity->due_at)
                                         <span class="fc-activity-due-exact" title="{{ $activity->due_at->toDayDateTimeString() }}">{{ $activity->due_at->format('M j, g:i A') }}</span>
                                     @endif
                                 </p>
                             </div>
                             <div class="fc-activity-actions">
-                                <button type="button" class="fc-activity-done" wire:click="complete({{ $activity->id }})">Mark done</button>
+                                <button type="button" class="fc-activity-done" wire:click="complete({{ $activity->id }})">{{ __('filament-chatter::chatter.actions.mark_done') }}</button>
                                 <div class="fc-activity-more">
                                     <button
                                         type="button"
                                         class="fc-activity-more-toggle"
                                         x-on:click.stop="moreOpen = ! moreOpen"
                                         :aria-expanded="moreOpen ? 'true' : 'false'"
-                                        aria-label="More activity actions"
+                                        aria-label="{{ __('filament-chatter::chatter.actions.more_activity_actions') }}"
                                     >
                                         <svg class="fc-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                             <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"></circle>
@@ -168,11 +168,11 @@
                                         </svg>
                                     </button>
                                     <div class="fc-activity-more-menu" x-cloak x-show="moreOpen" x-on:click.outside="moreOpen = false">
-                                        <button type="button" wire:click="mountAction('completeWithNote', { activityId: {{ $activity->id }} })">Complete with note…</button>
-                                        <button type="button" wire:click="reschedule({{ $activity->id }}, 'today')">Today</button>
-                                        <button type="button" wire:click="reschedule({{ $activity->id }}, 'tomorrow')">Tomorrow</button>
-                                        <button type="button" wire:click="reschedule({{ $activity->id }}, 'next week')">Next week</button>
-                                        <button type="button" class="is-danger" wire:click="cancelActivity({{ $activity->id }})">Cancel</button>
+                                        <button type="button" wire:click="mountAction('completeWithNote', { activityId: {{ $activity->id }} })">{{ __('filament-chatter::chatter.actions.complete_with_note_ellipsis') }}</button>
+                                        <button type="button" wire:click="reschedule({{ $activity->id }}, 'today')">{{ __('filament-chatter::chatter.actions.today') }}</button>
+                                        <button type="button" wire:click="reschedule({{ $activity->id }}, 'tomorrow')">{{ __('filament-chatter::chatter.actions.tomorrow') }}</button>
+                                        <button type="button" wire:click="reschedule({{ $activity->id }}, 'next week')">{{ __('filament-chatter::chatter.actions.next_week') }}</button>
+                                        <button type="button" class="is-danger" wire:click="cancelActivity({{ $activity->id }})">{{ __('filament-chatter::chatter.actions.cancel') }}</button>
                                     </div>
                                 </div>
                             </div>
@@ -190,7 +190,7 @@
             @foreach ($messages as $message)
                 @if (! $showedOlder && $hasOlder && $contiguousFloor !== null && (int) $message->id < (int) $contiguousFloor)
                     <li class="fc-older-wrap">
-                        <button type="button" class="fc-older" wire:key="fc-older-{{ $contiguousFloor }}" x-on:click="loadOlder()">Older messages</button>
+                        <button type="button" class="fc-older" wire:key="fc-older-{{ $contiguousFloor }}" x-on:click="loadOlder()">{{ __('filament-chatter::chatter.activities.older_messages') }}</button>
                     </li>
                     @php
                         $showedOlder = true;
@@ -235,7 +235,7 @@
                                     <strong>{{ $authorName }}</strong>
                                     <time>{{ $message->created_at?->format('M j, g:i A') }}</time>
                                     @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
-                                        <span class="fc-warning is-failed">Delivery failed</span>
+                                        <span class="fc-warning is-failed">{{ __('filament-chatter::chatter.messages.delivery_failed') }}</span>
                                     @endif
                                     @include('chatter::components.message-actions', ['message' => $message])
                                 </header>
@@ -248,7 +248,7 @@
                                 @endif
                                 @if ($activityEvent['showNote'])
                                     <div class="fc-event-original-note">
-                                        <span class="fc-event-original-note-label">Original note:</span>
+                                        <span class="fc-event-original-note-label">{{ __('filament-chatter::chatter.messages.original_note') }}</span>
                                         <div class="fc-event-note fc-event-note-body" @if (filled($activityEvent['note'])) title="{{ $activityEvent['note'] }}" @endif>
                                             {!! $activityEvent['noteHtml'] !!}
                                         </div>
@@ -276,7 +276,7 @@
                                     <strong>{{ $authorName }}</strong>
                                     <time>{{ $message->created_at?->format('M j, g:i A') }}</time>
                                     @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
-                                        <span class="fc-warning is-failed">Delivery failed</span>
+                                        <span class="fc-warning is-failed">{{ __('filament-chatter::chatter.messages.delivery_failed') }}</span>
                                     @endif
                                     @include('chatter::components.message-actions', ['message' => $message])
                                 </header>
@@ -321,11 +321,11 @@
                                 <header class="fc-message-meta">
                                     <strong>{{ $authorName }}</strong>
                                     @if ($isYou)
-                                        <span class="fc-you-badge">You</span>
+                                        <span class="fc-you-badge">{{ __('filament-chatter::chatter.messages.you') }}</span>
                                     @endif
                                     <time>{{ $message->created_at?->format('M j, g:i A') }}</time>
                                     @if ($isMail)
-                                        <span class="fc-envelope" title="Email" aria-hidden="true">
+                                        <span class="fc-envelope" title="{{ __('filament-chatter::chatter.messages.email') }}" aria-hidden="true">
                                             <svg class="fc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8">
                                                 <rect x="3" y="6" width="18" height="12" rx="1.5"></rect>
                                                 <path d="M4 7l8 6 8-6"></path>
@@ -333,22 +333,22 @@
                                         </span>
                                     @endif
                                     @if ($message->kind === 'note')
-                                        <span class="fc-kind-label is-note">Note</span>
+                                        <span class="fc-kind-label is-note">{{ __('filament-chatter::chatter.messages.note') }}</span>
                                     @elseif ($isInternalComment)
-                                        <span class="fc-kind-label is-internal">Internal</span>
+                                        <span class="fc-kind-label is-internal">{{ __('filament-chatter::chatter.messages.internal') }}</span>
                                     @endif
                                     @if ($message->edited_at)
-                                        <em>edited</em>
+                                        <em>{{ __('filament-chatter::chatter.messages.edited') }}</em>
                                     @endif
                                     @if ($message->notifications->contains(fn ($notification) => in_array($notification->status, ['failed', 'bounced'], true)))
-                                        <span class="fc-warning is-failed">Delivery failed</span>
+                                        <span class="fc-warning is-failed">{{ __('filament-chatter::chatter.messages.delivery_failed') }}</span>
                                     @endif
                                     @include('chatter::components.message-actions', ['message' => $message])
                                 </header>
                                 @if ($isMail)
                                     <div class="fc-mail-card">
                                         @if (filled($message->mail_subject))
-                                            <p class="fc-mail-subject">Subject: {{ $message->mail_subject }}</p>
+                                            <p class="fc-mail-subject">{{ __('filament-chatter::chatter.messages.subject', ['subject' => $message->mail_subject]) }}</p>
                                         @endif
                                         <div class="fc-body">
                                             {!! $translations[$message->id] ?? $message->body !!}
@@ -375,7 +375,7 @@
                                     <aside class="fc-preview">
                                         <strong>{{ $preview->title }}</strong>
                                         <p>{{ $preview->description }}</p>
-                                        <button type="button" wire:click="hidePreview({{ $preview->id }})">Hide</button>
+                                        <button type="button" wire:click="hidePreview({{ $preview->id }})">{{ __('filament-chatter::chatter.messages.hide_preview') }}</button>
                                     </aside>
                                 @endforeach
                                 @if ($message->attachments->isNotEmpty())
@@ -393,7 +393,7 @@
             @endforeach
             @if ($hasOlder && ! $showedOlder)
                 <li class="fc-older-wrap">
-                    <button type="button" class="fc-older" wire:key="fc-older-{{ $contiguousFloor ?? 'end' }}" x-on:click="loadOlder()">Older messages</button>
+                    <button type="button" class="fc-older" wire:key="fc-older-{{ $contiguousFloor ?? 'end' }}" x-on:click="loadOlder()">{{ __('filament-chatter::chatter.activities.older_messages') }}</button>
                 </li>
             @endif
         </ol>

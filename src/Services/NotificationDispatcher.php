@@ -150,7 +150,7 @@ class NotificationDispatcher
         if ($channel === 'database' && $recipient instanceof Authenticatable) {
             try {
                 FilamentNotification::make()
-                    ->title($message->record_label ?: 'Chatter')
+                    ->title($message->record_label ?: __('filament-chatter::chatter.notifications.chatter'))
                     ->body(trim(strip_tags((string) $message->body)))
                     ->sendToDatabase($recipient);
 

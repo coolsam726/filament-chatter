@@ -147,7 +147,7 @@ trait HasChatterPanel
 
         foreach (array_keys($configuration->activityPlans) as $key) {
             $actions[] = Action::make('chatterPlan'.$key)
-                ->label('Launch '.str_replace('_', ' ', $key))
+                ->label(__('filament-chatter::chatter.actions.launch_plan', ['plan' => str_replace('_', ' ', $key)]))
                 ->action(function () use ($key): void {
                     app(ChatterThread::class, ['record' => $this->getRecord()])->launchPlan($key);
                     $this->dispatch('chatter-updated', reason: 'post');

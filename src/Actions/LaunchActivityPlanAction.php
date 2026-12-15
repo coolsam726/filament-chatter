@@ -12,7 +12,7 @@ class LaunchActivityPlanAction
     public static function make(string $plan): Action
     {
         return Action::make('launchChatterPlan'.ucfirst($plan))
-            ->label('Launch '.str_replace('_', ' ', $plan))
+            ->label(__('filament-chatter::chatter.actions.launch_plan', ['plan' => str_replace('_', ' ', $plan)]))
             ->action(function (Model $record) use ($plan): void {
                 $record->chatter()->launchPlan($plan);
             });
