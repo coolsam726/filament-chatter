@@ -179,10 +179,18 @@ class ChatterPlugin implements Plugin
                 AuditLog::class,
             ]);
 
-        FilamentView::registerRenderHook(
-            PanelsRenderHook::GLOBAL_SEARCH_AFTER,
-            fn (): string => view('chatter::hooks.activities')->render(),
-        );
+        // GLOBAL_SEARCH_AFTER is rendered without panel scopes, so register once.
+        // The blade only links when the current panel registered MyActivities.
+        static $activitiesHookRegistered = false;
+
+        if (! $activitiesHookRegistered) {
+            $activitiesHookRegistered = true;
+
+            FilamentView::registerRenderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                fn (): string => view('chatter::hooks.activities')->render(),
+            );
+        }
     }
 
     public function boot(Panel $panel): void
