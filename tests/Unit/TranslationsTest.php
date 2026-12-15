@@ -43,7 +43,8 @@ class TranslationsTest extends TestCase
 
     public function test_all_filament_locales_have_translation_files(): void
     {
-        $filamentLocales = collect(File::directories(base_path('vendor/filament/filament/resources/lang')))
+        $packageRoot = dirname(__DIR__, 2);
+        $filamentLocales = collect(File::directories("{$packageRoot}/vendor/filament/filament/resources/lang"))
             ->map(fn (string $path): string => basename($path))
             ->sort()
             ->values()
@@ -52,7 +53,7 @@ class TranslationsTest extends TestCase
         $this->assertNotEmpty($filamentLocales);
 
         foreach ($filamentLocales as $locale) {
-            $path = dirname(__DIR__, 2)."/resources/lang/{$locale}/chatter.php";
+            $path = "{$packageRoot}/resources/lang/{$locale}/chatter.php";
             $this->assertFileExists($path, "Missing translation file for locale [{$locale}]");
 
             /** @var array<string, mixed> $translations */
@@ -73,6 +74,14 @@ class TranslationsTest extends TestCase
 
         $this->app->setLocale('fr');
         $this->assertSame('À faire', $type->getLabel());
+    }
+
+    public function test_activity_type_label_falls_back_to_name_when_no_translation_key(): void
+    {
+        $type = new ActivityType(['key' => 'uncustomized_type_key', 'name' => 'Legacy label']);
+
+        $this->assertFalse(trans()->has('filament-chatter::chatter.activity_types.uncustomized_type_key'));
+        $this->assertSame('Legacy label', $type->getLabel());
     }
 
     public function test_translations_are_publishable(): void
