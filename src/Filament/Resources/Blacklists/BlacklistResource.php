@@ -18,6 +18,8 @@ use Filament\Tables\Table;
 
 class BlacklistResource extends Resource
 {
+    protected static bool $isScopedToTenant = false;
+
     protected static ?string $model = Blacklist::class;
 
     protected static bool $isDiscovered = false;

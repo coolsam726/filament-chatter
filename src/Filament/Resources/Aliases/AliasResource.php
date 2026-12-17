@@ -20,6 +20,8 @@ use Filament\Tables\Table;
 
 class AliasResource extends Resource
 {
+    protected static bool $isScopedToTenant = false;
+
     protected static ?string $model = Alias::class;
 
     protected static bool $isDiscovered = false;
