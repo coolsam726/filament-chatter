@@ -13,10 +13,13 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
 
 trait HasChatterPanel
 {
+    public string $sidePaneMode = 'activity';
+
     public function content(Schema $schema): Schema
     {
         return $this->chatterLayout($schema);
@@ -188,6 +191,50 @@ trait HasChatterPanel
         $resource = static::getResource();
 
         return in_array(HasChatter::class, class_uses_recursive($resource), true);
+    }
+
+    /**
+     * Host-provided pane content, such as a document preview.
+     * Chatter does not interpret the view; the page supplies it.
+     */
+    public function sidePanePreview(): View|string|null
+    {
+        return null;
+    }
+
+    public function hasSidePanePreview(): bool
+    {
+        return $this->chatterIsEnabled() && $this->sidePanePreview() !== null;
+    }
+
+    public function sidePaneShowsPreview(): bool
+    {
+        return $this->hasSidePanePreview() && $this->sidePaneMode === 'preview';
+    }
+
+    public function showSidePanePreview(): void
+    {
+        if (! $this->hasSidePanePreview()) {
+            return;
+        }
+
+        $this->sidePaneMode = 'preview';
+    }
+
+    public function showSidePaneActivity(): void
+    {
+        $this->sidePaneMode = 'activity';
+    }
+
+    public function sidePanePreviewHtml(): string
+    {
+        $preview = $this->sidePanePreview();
+
+        if ($preview instanceof View) {
+            return $preview->render();
+        }
+
+        return is_string($preview) ? $preview : '';
     }
 
     protected function chatterConfiguration(): ?Chatter

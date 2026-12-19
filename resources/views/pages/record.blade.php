@@ -1,7 +1,7 @@
 {{--
     Chatter record page: full-bleed split under fi-main.
     Left column = Filament page chrome (header/actions) + body under maxWidth.
-    Right column = ChatterPanel only, flush to the extreme right.
+    Right column = side pane (activity, or host preview), flush to the extreme right.
 --}}
 @php
     use Filament\Pages\Enums\SubNavigationPosition;
@@ -9,7 +9,6 @@
     use Filament\Support\Facades\FilamentView;
     use Filament\Tables\Contracts\HasTable;
     use Filament\View\PanelsRenderHook;
-    use Coolsam\Chatter\Livewire\ChatterPanel;
     use Illuminate\Contracts\Support\Htmlable;
 
     $chatterEnabled = $this->chatterIsEnabled();
@@ -157,13 +156,7 @@
 
             @include('chatter::components.resizer')
 
-            <aside class="fc-split-chatter fc-chatter-column">
-                @livewire(ChatterPanel::class, [
-                    'subjectType' => $this->getRecord()->getMorphClass(),
-                    'subjectId' => $this->getRecord()->getKey(),
-                    'portal' => false,
-                ], key('chatter-'.$this->getRecord()->getKey()))
-            </aside>
+            @include('chatter::components.side-pane')
         </div>
 
         @if (! ($this instanceof HasTable))
