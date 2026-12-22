@@ -806,7 +806,9 @@ class ChatterPanel extends Component implements HasActions, HasSchemas
     protected function record(): Model
     {
         abort_unless(class_exists($this->subjectType) && is_subclass_of($this->subjectType, Model::class), 404);
-        abort_unless(in_array(InteractsWithChatter::class, class_uses_recursive($this->subjectType), true), 404);
+
+        $usesTrait = in_array(InteractsWithChatter::class, class_uses_recursive($this->subjectType), true);
+        abort_unless($usesTrait || method_exists($this->subjectType, 'chatter'), 404);
 
         return $this->subjectType::query()->findOrFail($this->subjectId);
     }

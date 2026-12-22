@@ -19,6 +19,7 @@ Odoo-style chatter for [Filament](https://filamentphp.com) v5: messages, interna
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
+- [Side pane](#side-pane)
 - [Tracking](#tracking)
 - [Authorization](#authorization)
 - [Configuration](#configuration)
@@ -41,6 +42,7 @@ The panel supports **light and dark** Filament themes, **rich-text** composition
 ## Features
 
 - **Odoo-style chatter panel** beside Edit / View record pages
+- **Side pane modes**: the same resizable column can show the timeline or host-provided content such as a document preview
 - **Message kinds**: External (email-style), Internal, Note, and Activity
 - **Field tracking** with `track()`, BelongsTo labels via `trackRelation()`, and hasMany line tracking via `trackRelations()`
 - **Followers & notifications** (database bell + mail), subtypes, mentions
@@ -190,6 +192,25 @@ class EditInvoice extends EditRecord
     use HasChatterPanel;
 }
 ```
+
+## Side pane
+
+The right column is a side pane. By default it shows the chatter timeline. A record page can also supply other content, such as a document preview, and the user can switch between Activity and Preview. The split stays resizable, and the width is stored in `localStorage`.
+
+```php
+use Illuminate\Contracts\View\View;
+
+public function sidePanePreview(): View|string|null
+{
+    return view('invoices.preview', [
+        'invoice' => $this->getRecord(),
+    ]);
+}
+```
+
+Call `$this->showSidePanePreview()` from a page action to open that content. The chatter panel stays mounted while Preview is visible, so switching back keeps the thread.
+
+When a form shell owns the record page, include `chatter::components.resizer` and `chatter::components.side-pane` in that layout instead of `chatter::pages.record`.
 
 Edit pages keep the form and the sticky chatter panel side by side:
 
