@@ -327,7 +327,7 @@
      * the timeline body alone overflows. Affixed chrome is toggled via
      * .is-affixed when scrollTop > 0 (see panel.blade.php).
      */
-    .fc-split-chatter > div {
+    .fc-split-chatter > div:not(.fc-side-pane-modes) {
         display: flex;
         flex: 1 1 auto;
         flex-direction: column;
@@ -335,6 +335,13 @@
         height: 100%;
         overflow: hidden;
         background: transparent;
+    }
+
+    .fc-split-chatter > .fc-side-pane-modes {
+        flex: 0 0 auto;
+        flex-direction: row;
+        height: auto;
+        overflow: visible;
     }
 
     .fc-split-chatter .fc-panel {
@@ -3520,4 +3527,66 @@ button.fc-file-card {
 .fc-widget-empty {
     color: var(--gray-400);
     font-size: 0.8125rem;
+}
+
+.fc-side-pane-modes {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.25rem;
+    padding: 0.55rem 0.85rem 0.35rem;
+}
+
+.fc-side-pane-mode {
+    border: 0;
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    color: var(--gray-600);
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: transparent;
+    cursor: pointer;
+}
+
+.fc-side-pane-mode.is-active {
+    color: var(--primary-700);
+    background: color-mix(in oklab, var(--primary-500) 14%, transparent);
+}
+
+.dark .fc-side-pane-mode {
+    color: var(--gray-300);
+}
+
+.dark .fc-side-pane-mode.is-active {
+    color: #fff;
+}
+
+.fc-side-pane-activity,
+.fc-side-pane-preview {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+.fc-side-pane-activity.is-hidden,
+.fc-side-pane-preview.is-hidden,
+.fc-side-pane-activity[hidden],
+.fc-side-pane-preview[hidden] {
+    display: none;
+}
+
+.fc-side-pane-preview {
+    overflow: auto;
+    padding: 0.75rem 0.85rem 1rem;
+}
+
+.fc-split-chatter > .fc-side-pane-activity > div {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
 }

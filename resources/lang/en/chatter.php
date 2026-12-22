@@ -206,5 +206,8 @@ return [
 
     'panel' => [
         'resize' => 'Resize chatter panel',
+        'activity' => 'Activity',
+        'preview' => 'Preview',
+        'modes' => 'Side pane',
     ],
 ];
