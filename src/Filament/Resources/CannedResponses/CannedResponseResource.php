@@ -19,6 +19,8 @@ use Filament\Tables\Table;
 
 class CannedResponseResource extends Resource
 {
+    protected static bool $isScopedToTenant = false;
+
     protected static ?string $model = CannedResponse::class;
 
     protected static bool $isDiscovered = false;

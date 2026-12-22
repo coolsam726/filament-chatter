@@ -19,6 +19,8 @@ use Filament\Tables\Table;
 
 class TemplateResource extends Resource
 {
+    protected static bool $isScopedToTenant = false;
+
     protected static ?string $model = Template::class;
 
     protected static bool $isDiscovered = false;
